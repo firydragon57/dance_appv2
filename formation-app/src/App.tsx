@@ -1,49 +1,61 @@
 import { useState } from "react";
-import reactLogo from "./assets/react.svg";
 import { invoke } from "@tauri-apps/api/core";
+import { Show } from "./types";
 import "./App.css";
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+const testShow: Show = {
+  version: 1,
+  name: "Test Show",
+  stageWidth: 20,   // feet
+  stageDepth: 20,
+  dancers: [
+    { id: 1, name: "Priya", color: "#e63946" },
+    { id: 2, name: "Arjun", color: "#457b9d" },
+  ],
+  formations: [
+    {
+      name: "Opening",
+      positions: {
+        1: { x: 10, y: 10 },
+        2: { x: 20, y: 10 },
+      },
+    },
+    {
+      name: "Diagonal",
+      positions: {
+        1: { x: 5, y: 15 },
+        2: { x: 25, y: 5 },
+      },
+    },
+  ],
+  nextDancerId: 3,
+};
+const path = "/tmp/test-show.json";
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
+function App() {
+  const [show, setShow] = useState<Show | null>(null);
+
+  async function load() {
+    try {
+      setShow(await invoke<Show>("load_show", { path }));
+    } catch (e) {
+      console.error("Failed to load show: ", e);
+    }
   }
 
+  async function save() {
+    try {
+      await invoke("save_show", { show: testShow, path });
+    } catch (e) {
+      console.error("Failed to save show: ", e);
+    }
+  }
+  
   return (
     <main className="container">
-      <h1>Welcome to Tauri + React</h1>
-
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
+      <button className="save-button" onClick={save}>Save</button>
+      <button className="load-button" onClick={load}>Load</button>
+      <pre>{JSON.stringify(show, null, 2)}</pre>
     </main>
   );
 }

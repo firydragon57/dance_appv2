@@ -1,9 +1,3 @@
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
-
 mod models;
 use models::Show;
 
@@ -22,11 +16,18 @@ fn save_show(show: Show, path: String) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+fn load_show(path: String) -> Result<Show, String> {
+    let show_content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let show = serde_json::from_str(&show_content).map_err(|e| e.to_string())?;
+    Ok(show)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet, save_show])
+        .invoke_handler(tauri::generate_handler![save_show, load_show])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

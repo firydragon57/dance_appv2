@@ -1,0 +1,31 @@
+export type DancerId = number;
+
+// Position
+export type Position = {
+  x: number;
+  y: number;
+};
+
+// Dancer
+export type Dancer = {
+  id: DancerId;
+  name: string;
+  color: string;
+};
+
+// Formation
+export type Formation = {
+  name: string;
+  positions: Record<DancerId, Position>;
+};
+
+// Show
+export type Show = {
+  version: number;
+  name: string;
+  stageWidth: number;
+  stageDepth: number;
+  dancers: Dancer[];
+  formations: Formation[];
+  nextDancerId: DancerId;
+}
