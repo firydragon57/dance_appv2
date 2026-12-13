@@ -2,8 +2,8 @@ export type DancerId = number;
 
 // Position
 export type Position = {
-  x: number;
-  y: number;
+  x: number; // x = 0 -> Stage Left
+  y: number; // y = 0 -> Front Stage
 };
 
 // Dancer

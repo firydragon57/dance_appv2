@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Show } from "./types";
+import { computeView, pixelsToStage, stageToPixels } from "./stage";
 import "./App.css";
 
 const testShow: Show = {
