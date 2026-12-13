@@ -125,6 +125,22 @@ function App() {
     commit(newShow, selectedFormId);
   }
 
+  function removeDancer(dancerId: DancerId) {
+    if (!show) return;
+
+    const newShow = {
+      ...show,
+      dancers: show.dancers.filter(d => d.id !== dancerId),
+      formations: show.formations.map(f => {
+        const positions = { ...f.positions };
+        delete positions[dancerId];
+        return { ...f, positions };
+      })
+    };
+
+    commit(newShow, selectedFormId);
+  } 
+
   function moveDancer(dancerId: DancerId, pos: Position) {
     if (!show) return;
     const newShow = {
@@ -259,7 +275,7 @@ function App() {
       <button onClick={undo} disabled={history.past.length === 0}>Undo</button>
       <button onClick={redo} disabled={history.future.length === 0}>Redo</button>
       <button onClick={addDancer} disabled={!show}>Add dancer</button>
-      {show && selectedFormId !== null && <StageCanvas show={show} formationId={selectedFormId} width={900} height={500} onMoveDancer={moveDancer} />}
+      {show && selectedFormId !== null && <StageCanvas show={show} formationId={selectedFormId} width={900} height={500} onMoveDancer={moveDancer} onRemoveDancer={removeDancer} />}
     </main>
   );
 }
