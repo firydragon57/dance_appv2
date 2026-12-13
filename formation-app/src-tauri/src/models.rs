@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 pub type DancerId = u32;
+pub type FormationId = u32;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct Position { // Stage units, not pixels
@@ -18,6 +19,7 @@ pub struct Dancer {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Formation {
+    pub id: FormationId,
     pub name: String,
     pub positions: HashMap<DancerId, Position>
 }
@@ -31,5 +33,6 @@ pub struct Show {
     pub stage_depth: f32,
     pub dancers: Vec<Dancer>,
     pub formations: Vec<Formation>,
-    pub next_dancer_id: DancerId
+    pub next_dancer_id: DancerId,
+    pub next_formation_id: FormationId
 }

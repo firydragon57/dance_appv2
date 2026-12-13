@@ -1,14 +1,6 @@
 mod models;
 use models::Show;
 
-// pub version: u32,
-// pub name: String,
-// pub stage_width: f32,
-// pub stage_depth: f32,
-// pub dancers: Vec<Dancer>,
-// pub formations: Vec<Formation>,
-// pub next_dancer_id: DancerId
-
 #[tauri::command]
 fn save_show(show: Show, path: String) -> Result<(), String> {
     let json_str = serde_json::to_string_pretty(&show).map_err(|e| e.to_string())?;

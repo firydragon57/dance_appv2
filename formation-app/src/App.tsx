@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Show } from "./types";
+import type { Show, FormationId } from "./types";
 import StageCanvas from "./StageCanvas";
 import "./App.css";
 
@@ -15,6 +15,7 @@ const testShow: Show = {
   ],
   formations: [
     {
+      id: 1,
       name: "Opening",
       positions: {
         1: { x: 10, y: 10 },
@@ -22,6 +23,7 @@ const testShow: Show = {
       },
     },
     {
+      id: 2,
       name: "Diagonal",
       positions: {
         1: { x: 5, y: 15 },
@@ -30,15 +32,21 @@ const testShow: Show = {
     },
   ],
   nextDancerId: 3,
+  nextFormationId: 3,
 };
 const path = "/tmp/test-show.json";
 
 function App() {
   const [show, setShow] = useState<Show | null>(null);
+  const [selectedFormId, setSelectedFormId] = useState<FormationId | null>(null);
+
+  const currentIndex = show ? show.formations.findIndex(form => form.id === selectedFormId) : -1;
 
   async function load() {
     try {
-      setShow(await invoke<Show>("load_show", { path }));
+      const loaded = await invoke<Show>("load_show", { path });
+      setShow(loaded);
+      setSelectedFormId(loaded.formations[0]?.id ?? null);
     } catch (e) {
       console.error("Failed to load show: ", e);
     }
@@ -51,13 +59,37 @@ function App() {
       console.error("Failed to save show: ", e);
     }
   }
+
+  function goPrev() {
+    if (!show) return;
+    const targetIndex = currentIndex - 1;
+    if (targetIndex < 0) return;
+    setSelectedFormId(show.formations[targetIndex].id);
+  }
+
+  function goNext() {
+    if (!show) return;
+    const targetIndex = currentIndex + 1;
+    if (targetIndex >= show.formations.length) return;
+    setSelectedFormId(show.formations[targetIndex].id);
+  }
   
   return (
     <main className="container">
       <button className="save-button" onClick={save}>Save</button>
       <button className="load-button" onClick={load}>Load</button>
-      <pre>{JSON.stringify(show, null, 2)}</pre>
-      {show && <StageCanvas show={show} formationIndex={0} width={900} height={500} />}
+      <button onClick={goPrev} disabled={currentIndex <= 0}>Prev</button>
+      {show && show.formations.map(f => (
+        <button
+          key={f.id}
+          onClick={() => setSelectedFormId(f.id)}
+          disabled={f.id === selectedFormId}
+        >
+          {f.name}
+        </button>
+      ))}
+      <button onClick={goNext} disabled={!show || currentIndex >= show.formations.length - 1}>Next</button>
+      {show && selectedFormId !== null && <StageCanvas show={show} formationId={selectedFormId} width={900} height={500} />}
     </main>
   );
 }

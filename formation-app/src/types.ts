@@ -1,4 +1,5 @@
 export type DancerId = number;
+export type FormationId = number;
 
 // Position
 export type Position = {
@@ -15,6 +16,7 @@ export type Dancer = {
 
 // Formation
 export type Formation = {
+  id: FormationId;
   name: string;
   positions: Record<DancerId, Position>;
 };
@@ -28,4 +30,5 @@ export type Show = {
   dancers: Dancer[];
   formations: Formation[];
   nextDancerId: DancerId;
+  nextFormationId: FormationId
 }

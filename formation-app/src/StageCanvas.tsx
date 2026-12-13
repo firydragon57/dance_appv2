@@ -1,10 +1,10 @@
 import { Stage, Layer, Rect, Circle, Group, Text } from "react-konva";
 import { computeView, stageToPixels } from "./stage";
-import type { Show } from "./types";
+import type { Show, FormationId } from "./types";
 
 type StageCanvasProps = {
   show: Show;
-  formationIndex: number;
+  formationId: FormationId;
   width: number; // canvas size in pixels
   height: number;
 }
@@ -14,10 +14,10 @@ const LABEL_GAP_PX = 5;
 const LABEL_WIDTH_PX = 80;
 const LABEL_FONT_SIZE_PX = 13;
 
-function StageCanvas({ show, formationIndex, width, height }: StageCanvasProps) {
+function StageCanvas({ show, formationId, width, height }: StageCanvasProps) {
   const view = computeView(show.stageWidth, show.stageDepth, width, height);
   const corner = stageToPixels({x: 0, y: 0}, view)
-  const currForm = show.formations[formationIndex];
+  const currForm = show.formations.find(form => form.id === formationId );
   const radiusPx = DANCER_RADIUS_FT * view.scale;
 
   return (
@@ -30,7 +30,7 @@ function StageCanvas({ show, formationIndex, width, height }: StageCanvasProps) 
           height={show.stageDepth * view.scale}
           stroke="#888"
         />
-        {show.dancers.map(dancer => {
+        {currForm && show.dancers.map(dancer => {
           const pos = currForm.positions[dancer.id]
           if (pos === undefined) return null;
           const posPixels = stageToPixels(pos, view);
