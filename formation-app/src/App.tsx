@@ -36,9 +36,20 @@ const testShow: Show = {
 };
 const path = "/tmp/test-show.json";
 
+type HistoryEntry = {
+  show: Show;
+  selectedFormId: FormationId | null;
+};
+
+type UndoHistory = {
+  past: HistoryEntry[];
+  future: HistoryEntry[];
+};
+
 function App() {
   const [show, setShow] = useState<Show | null>(null);
   const [selectedFormId, setSelectedFormId] = useState<FormationId | null>(null);
+  const [history, setHistory] = useState<UndoHistory>({ past: [], future: [] });
 
   const currentIndex = show ? show.formations.findIndex(form => form.id === selectedFormId) : -1;
 
@@ -47,6 +58,7 @@ function App() {
       const loaded = await invoke<Show>("load_show", { path });
       setShow(loaded);
       setSelectedFormId(loaded.formations[0]?.id ?? null);
+      setHistory({ past: [], future: [] });
     } catch (e) {
       console.error("Failed to load show: ", e);
     }
@@ -75,18 +87,30 @@ function App() {
     setSelectedFormId(show.formations[targetIndex].id);
   }
 
-  function moveDancer(dancerId: DancerId, pos: Position) {
-    setShow(prev => {
-      if (!prev) return prev;
+  function commit(newShow: Show, newSelectedId: FormationId | null) {
+    if (!show) {
+      setShow(newShow);
+      setSelectedFormId(newSelectedId);
+      return;
+    }
+    const entry = { show, selectedFormId };
+    const newPastHistory = [...history.past, entry].slice(-100);
+    setHistory({ past: newPastHistory, future: [] });
 
-      return {
-        ...prev,
-        formations: prev.formations.map(f => f.id === selectedFormId ? {
-          ...f,
-          positions: { ...f.positions, [dancerId]: pos},
-        } : f),
-      }
-    })
+    setShow(newShow);
+    setSelectedFormId(newSelectedId);
+  }
+
+  function moveDancer(dancerId: DancerId, pos: Position) {
+    if (!show) return;
+    const newShow = {
+      ...show,
+      formations: show.formations.map(f => f.id === selectedFormId ? {
+        ...f,
+        positions: { ...f.positions, [dancerId]: pos },
+      } : f),
+    };
+    commit(newShow, selectedFormId);
   }
 
   function addFormation() {
@@ -97,21 +121,53 @@ function App() {
       id: show.nextFormationId,
       name: `Formation ${show.nextFormationId}`,
       positions: { ...current.positions }
-    }
+    };
 
     const newFormations = [...show.formations.slice(0, currentIndex + 1), formationCopy, ...show.formations.slice(currentIndex + 1)];
+    const newShow = { ...show, formations: newFormations, nextFormationId: show.nextFormationId + 1 };
     
-    setShow({ ...show, formations: newFormations, nextFormationId: show.nextFormationId + 1 })
-    setSelectedFormId(formationCopy.id);
+    commit(newShow, formationCopy.id);
   }
 
   function removeFormation() {
     if (!show || currentIndex === -1 || show.formations.length <= 1) return;
     const newFormations = show.formations.filter(f => f.id !== selectedFormId);
     const newIndex = Math.min(currentIndex, newFormations.length - 1);
+    const newShow = { ...show, formations: newFormations };
 
-    setShow({ ...show, formations: newFormations });
-    setSelectedFormId(newFormations[newIndex].id);
+    commit(newShow, newFormations[newIndex].id);
+  }
+
+  function undo() {
+    if (!show || history.past.length === 0) return;
+    const previous = history.past[history.past.length - 1];
+    const current: HistoryEntry = { show, selectedFormId };
+
+    setHistory({
+      past: history.past.slice(0, -1),
+      future: [...history.future, current]
+    });
+    setShow(previous.show);
+    setSelectedFormId(previous.selectedFormId);
+  }
+
+  function redo() {
+    if (!show || history.future.length === 0) return;
+    const next = history.future[history.future.length - 1];
+    const current: HistoryEntry = { show, selectedFormId };
+  
+    setHistory({
+      past: [...history.past, current],
+      future: history.future.slice(0, -1),
+    });
+    setShow(next.show);
+    setSelectedFormId(next.selectedFormId);
+  }
+
+  function newTestShow() {
+    setShow(testShow);
+    setSelectedFormId(testShow.formations[0].id);
+    setHistory({ past: [], future: [] });
   }
 
   useEffect(() => {
@@ -123,6 +179,18 @@ function App() {
       ) {
         return;
       }
+
+      // Keyboard shortcuts
+      if (event.metaKey && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (event.shiftKey) {
+          redo();
+        } else {
+          undo();
+        }
+        return;
+      }
+      
       switch (event.key) {
         case 'ArrowLeft':
           event.preventDefault();
@@ -142,13 +210,13 @@ function App() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [show, currentIndex]);
+  }, [show, currentIndex, selectedFormId, history]);
   
   return (
     <main className="container">
       <button className="save-button" onClick={save}>Save</button>
       <button className="load-button" onClick={load}>Load</button>
-      <button onClick={() => { setShow(testShow); setSelectedFormId(testShow.formations[0].id); }}>
+      <button onClick={newTestShow}>
         New test show
       </button>
       <button onClick={goPrev} disabled={currentIndex <= 0}>Prev</button>
@@ -164,6 +232,8 @@ function App() {
       <button onClick={goNext} disabled={!show || currentIndex >= show.formations.length - 1}>Next</button>
       <button onClick={addFormation} disabled={!show || currentIndex === -1}>Add Formation</button>
       <button onClick={removeFormation} disabled={!show || currentIndex === -1 || show.formations.length <= 1}>Remove Formation</button>
+      <button onClick={undo} disabled={history.past.length === 0}>Undo</button>
+      <button onClick={redo} disabled={history.future.length === 0}>Redo</button>
       {show && selectedFormId !== null && <StageCanvas show={show} formationId={selectedFormId} width={900} height={500} onMoveDancer={moveDancer} />}
     </main>
   );
