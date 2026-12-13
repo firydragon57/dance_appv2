@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Show } from "./types";
-import { computeView, pixelsToStage, stageToPixels } from "./stage";
+import type { Show } from "./types";
+import StageCanvas from "./StageCanvas";
 import "./App.css";
 
 const testShow: Show = {
   version: 1,
   name: "Test Show",
-  stageWidth: 20,   // feet
+  stageWidth: 30,   // feet
   stageDepth: 20,
   dancers: [
     { id: 1, name: "Priya", color: "#e63946" },
@@ -57,6 +57,7 @@ function App() {
       <button className="save-button" onClick={save}>Save</button>
       <button className="load-button" onClick={load}>Load</button>
       <pre>{JSON.stringify(show, null, 2)}</pre>
+      {show && <StageCanvas show={show} formationIndex={0} width={900} height={500} />}
     </main>
   );
 }
