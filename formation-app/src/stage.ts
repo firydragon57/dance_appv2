@@ -7,19 +7,31 @@ export type View = {
   offsetY: number;
 }
 
+export const WING_WIDTH_FT = 8;
+
 export function computeView(
-  stageWidth: number,
-  stageDepth: number,
-  canvasWidth: number,
-  canvasHeight: number
+  minX: number, maxX: number,
+  minY: number, maxY: number,
+  canvasWidth: number, canvasHeight: number
 ): View {
-  const hScale = canvasWidth / stageWidth;
-  const vScale = canvasHeight / stageDepth;
+  const hScale = canvasWidth / (maxX - minX);
+  const vScale = canvasHeight / (maxY - minY);
   const scale = Math.min(hScale, vScale);
   return {
     scale: scale,
-    offsetX: (canvasWidth - (scale * stageWidth)) / 2,
-    offsetY: (canvasHeight - (scale * stageDepth)) / 2,
+    offsetX: (canvasWidth - (scale * (maxX - minX))) / 2 - minX * scale,
+    offsetY: (canvasHeight - (scale * (maxY - minY))) / 2 - minY * scale,
+  };
+}
+
+export function clampToArea(
+  p: Position,
+  minX: number, maxX: number,
+  minY: number, maxY: number
+): Position {
+  return {
+    x: Math.min(Math.max(p.x, minX), maxX),
+    y: Math.min(Math.max(p.y, minY), maxY)
   };
 }
 

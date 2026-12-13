@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Show, FormationId } from "./types";
+import type { Show, FormationId, DancerId, Position } from "./types";
 import StageCanvas from "./StageCanvas";
 import "./App.css";
 
@@ -54,7 +54,8 @@ function App() {
 
   async function save() {
     try {
-      await invoke("save_show", { show: testShow, path });
+      if (!show) return;
+      await invoke("save_show", { show, path });
     } catch (e) {
       console.error("Failed to save show: ", e);
     }
@@ -72,6 +73,20 @@ function App() {
     const targetIndex = currentIndex + 1;
     if (targetIndex >= show.formations.length) return;
     setSelectedFormId(show.formations[targetIndex].id);
+  }
+
+  function moveDancer(dancerId: DancerId, pos: Position) {
+    setShow(prev => {
+      if (!prev) return prev;
+
+      return {
+        ...prev,
+        formations: prev.formations.map(f => f.id === selectedFormId ? {
+          ...f,
+          positions: { ...f.positions, [dancerId]: pos},
+        } : f),
+      }
+    })
   }
 
   useEffect(() => {
@@ -108,6 +123,9 @@ function App() {
     <main className="container">
       <button className="save-button" onClick={save}>Save</button>
       <button className="load-button" onClick={load}>Load</button>
+      <button onClick={() => { setShow(testShow); setSelectedFormId(testShow.formations[0].id); }}>
+        New test show
+      </button>
       <button onClick={goPrev} disabled={currentIndex <= 0}>Prev</button>
       {show && show.formations.map(f => (
         <button
@@ -119,7 +137,7 @@ function App() {
         </button>
       ))}
       <button onClick={goNext} disabled={!show || currentIndex >= show.formations.length - 1}>Next</button>
-      {show && selectedFormId !== null && <StageCanvas show={show} formationId={selectedFormId} width={900} height={500} />}
+      {show && selectedFormId !== null && <StageCanvas show={show} formationId={selectedFormId} width={900} height={500} onMoveDancer={moveDancer}/>}
     </main>
   );
 }
