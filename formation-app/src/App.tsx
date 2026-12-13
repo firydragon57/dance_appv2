@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Show, FormationId, DancerId, Position } from "./types";
 import StageCanvas from "./StageCanvas";
 import "./App.css";
+import { wingSlotPosition } from "./stage";
 
 const testShow: Show = {
   version: 1,
@@ -35,6 +36,9 @@ const testShow: Show = {
   nextFormationId: 3,
 };
 const path = "/tmp/test-show.json";
+
+const DEFAULT_DANCER_NAME = "PANDA"
+const DEFAULT_DANCER_COLOR = "#ff69b4"
 
 type HistoryEntry = {
   show: Show;
@@ -99,6 +103,26 @@ function App() {
 
     setShow(newShow);
     setSelectedFormId(newSelectedId);
+  }
+
+  function addDancer() {
+    if (!show) return;
+    const newDancer = {
+      id: show.nextDancerId,
+      name: DEFAULT_DANCER_NAME,
+      color: DEFAULT_DANCER_COLOR
+    };
+    const wingPos = wingSlotPosition(show.dancers.length, show.stageDepth);
+    const newShow = {
+      ...show,
+      dancers: [...show.dancers, newDancer],
+      formations: show.formations.map(f => ({
+        ...f,
+        positions: { ...f.positions, [newDancer.id]: wingPos }
+      })),
+      nextDancerId: show.nextDancerId + 1
+    };
+    commit(newShow, selectedFormId);
   }
 
   function moveDancer(dancerId: DancerId, pos: Position) {
@@ -234,6 +258,7 @@ function App() {
       <button onClick={removeFormation} disabled={!show || currentIndex === -1 || show.formations.length <= 1}>Remove Formation</button>
       <button onClick={undo} disabled={history.past.length === 0}>Undo</button>
       <button onClick={redo} disabled={history.future.length === 0}>Redo</button>
+      <button onClick={addDancer} disabled={!show}>Add dancer</button>
       {show && selectedFormId !== null && <StageCanvas show={show} formationId={selectedFormId} width={900} height={500} onMoveDancer={moveDancer} />}
     </main>
   );

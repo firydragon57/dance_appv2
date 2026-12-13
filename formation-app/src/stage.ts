@@ -8,6 +8,7 @@ export type View = {
 }
 
 export const WING_WIDTH_FT = 8;
+const WING_SLOT_SPACING_FT = 2;
 
 export function computeView(
   minX: number, maxX: number,
@@ -46,5 +47,14 @@ export function pixelsToStage(p: Position, view: View): Position {
   return {
     x: (p.x - view.offsetX) / view.scale,
     y: (p.y - view.offsetY) / view.scale
+  };
+}
+
+export function wingSlotPosition(slot: number, stageDepth: number): Position {
+  const slotsPerColumn = Math.max(1, Math.floor(stageDepth / WING_SLOT_SPACING_FT));
+  const index = slot % slotsPerColumn;
+  return {
+    x: -(WING_WIDTH_FT / 2),
+    y: WING_SLOT_SPACING_FT / 2 + index * WING_SLOT_SPACING_FT
   };
 }
