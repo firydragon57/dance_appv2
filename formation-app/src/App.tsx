@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Show, FormationId } from "./types";
 import StageCanvas from "./StageCanvas";
@@ -73,6 +73,36 @@ function App() {
     if (targetIndex >= show.formations.length) return;
     setSelectedFormId(show.formations[targetIndex].id);
   }
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement ||
+        (event.target instanceof HTMLElement && event.target.isContentEditable)
+      ) {
+        return;
+      }
+      switch (event.key) {
+        case 'ArrowLeft':
+          event.preventDefault();
+          goPrev();
+          break;
+        case 'ArrowRight':
+          event.preventDefault();
+          goNext();
+          break;
+        default:
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [show, currentIndex]);
   
   return (
     <main className="container">
