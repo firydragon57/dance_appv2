@@ -1,9 +1,14 @@
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Show, FormationId, DancerId, Position } from "./types";
+import type { Show, Formation, FormationId, DancerId, Position } from "./types";
 import StageCanvas from "./StageCanvas";
 import "./App.css";
 import { wingSlotPosition } from "./stage";
+
+const DEFAULT_TRANSITION_SECS = 2;
+const DEFAULT_HOLD_SECS = 2;
+const DEFAULT_DANCER_NAME = "PANDA"
+const DEFAULT_DANCER_COLOR = "#ff69b4";
 
 const testShow: Show = {
   version: 1,
@@ -22,6 +27,8 @@ const testShow: Show = {
         1: { x: 10, y: 10 },
         2: { x: 20, y: 10 },
       },
+      transitionSecs: DEFAULT_TRANSITION_SECS,
+      holdSecs: DEFAULT_HOLD_SECS,
     },
     {
       id: 2,
@@ -30,15 +37,14 @@ const testShow: Show = {
         1: { x: 5, y: 15 },
         2: { x: 25, y: 5 },
       },
+      transitionSecs: DEFAULT_TRANSITION_SECS,
+      holdSecs: DEFAULT_HOLD_SECS,
     },
   ],
   nextDancerId: 3,
   nextFormationId: 3,
 };
 const path = "/tmp/test-show.json";
-
-const DEFAULT_DANCER_NAME = "PANDA"
-const DEFAULT_DANCER_COLOR = "#ff69b4"
 
 type HistoryEntry = {
   show: Show;
@@ -157,10 +163,12 @@ function App() {
     if (!show || currentIndex === -1) return;
     const current = show.formations[currentIndex];
     
-    const formationCopy = {
+    const formationCopy: Formation = {
       id: show.nextFormationId,
       name: `Formation ${show.nextFormationId}`,
-      positions: { ...current.positions }
+      positions: { ...current.positions },
+      transitionSecs: DEFAULT_TRANSITION_SECS,
+      holdSecs: DEFAULT_HOLD_SECS,
     };
 
     const newFormations = [...show.formations.slice(0, currentIndex + 1), formationCopy, ...show.formations.slice(currentIndex + 1)];

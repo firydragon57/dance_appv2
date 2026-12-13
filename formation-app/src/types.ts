@@ -19,6 +19,8 @@ export type Formation = {
   id: FormationId;
   name: string;
   positions: Record<DancerId, Position>;
+  transitionSecs: number;
+  holdSecs: number;
 };
 
 // Show

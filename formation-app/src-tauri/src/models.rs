@@ -17,11 +17,19 @@ pub struct Dancer {
     pub color: String, // hex number for color
 }
 
+fn default_transition_secs() -> f32 { 2.0 }
+fn default_hold_secs() -> f32 { 2.0 }
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Formation {
     pub id: FormationId,
     pub name: String,
-    pub positions: HashMap<DancerId, Position>
+    pub positions: HashMap<DancerId, Position>,
+    #[serde(default = "default_transition_secs")]
+    pub transition_secs: f32,
+    #[serde(default = "default_hold_secs")]
+    pub hold_secs: f32
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
