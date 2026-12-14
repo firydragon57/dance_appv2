@@ -58,3 +58,18 @@ export function wingSlotPosition(slot: number, stageDepth: number): Position {
     y: WING_SLOT_SPACING_FT / 2 + index * WING_SLOT_SPACING_FT
   };
 }
+
+export function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+export function lerpPosition(a: Position, b: Position, t: number): Position {
+  return {
+    x: lerp(a.x, b.x, t),
+    y: lerp(a.y, b.y, t)
+  };
+}
+
+export function easeInOut(t: number): number {
+  return t * t * (3 - 2 * t)
+}

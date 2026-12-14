@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Stage, Layer, Rect, Circle, Group, Text } from "react-konva";
-import { computeView, stageToPixels, pixelsToStage, WING_WIDTH_FT, clampToArea } from "./stage";
+import { computeView, stageToPixels, pixelsToStage, WING_WIDTH_FT, clampToArea, lerpPosition, easeInOut } from "./stage";
 import type { Show, FormationId, DancerId, Position } from "./types";
 
 type StageCanvasProps = {
@@ -10,6 +10,7 @@ type StageCanvasProps = {
   height: number;
   onMoveDancer: (dancerId: DancerId, pos: Position) => void;
   onRemoveDancer: (dancerId: DancerId) => void;
+  transitionMs: number;
 }
 
 type ContextMenuState = {
@@ -18,13 +19,18 @@ type ContextMenuState = {
   y: number;
 }
 
+type AnimState = {
+  from: Record<DancerId, Position>;
+  t: number;
+};
+
 const DANCER_RADIUS_FT = 0.75;
 const LABEL_GAP_PX = 5;
 const LABEL_WIDTH_PX = 80;
 const LABEL_FONT_SIZE_PX = 13;
 const VIEW_PADDING_FT = 1;
 
-function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveDancer }: StageCanvasProps) {
+function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveDancer, transitionMs }: StageCanvasProps) {
   const allowedMinX = -WING_WIDTH_FT;
   const allowedMaxX = show.stageWidth + WING_WIDTH_FT;
   const allowedMinY = 0;
@@ -44,6 +50,18 @@ function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveD
   const radiusPx = DANCER_RADIUS_FT * view.scale;
 
   const [menu, setMenu] = useState<ContextMenuState | null>(null);
+  const [anim, setAnim] = useState<AnimState | null>(null);
+  const displayedRef = useRef<Record<DancerId, Position>>({});
+
+  const displayed: Record<DancerId, Position> = {};
+  if (currForm) {
+    for (const dancer of show.dancers) {
+      const target = currForm.positions[dancer.id];
+      if (target === undefined) continue;
+      const start = anim?.from[dancer.id];
+      displayed[dancer.id] = anim && start ? lerpPosition(start, target, easeInOut(anim.t)) : target;
+    }
+  }
 
   useEffect(() => {
     if (!menu) return;
@@ -61,6 +79,35 @@ function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveD
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [menu]);
+
+  useLayoutEffect(() => {
+    if (transitionMs <= 0) {
+      setAnim(null);
+      return;
+    }
+    const from = displayedRef.current;
+    const startTime = performance.now();
+    let frameId = 0;
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / transitionMs);
+      if (t < 1) {
+        setAnim({ from, t });
+        frameId = requestAnimationFrame(tick);
+      }
+      else {
+        setAnim(null);
+      }
+    };
+
+    setAnim({ from, t: 0 });
+    frameId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameId);
+  }, [formationId, transitionMs]);
+
+  useEffect(() => {
+    displayedRef.current = displayed;
+  });
 
   return (
     <>
@@ -82,7 +129,7 @@ function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveD
             stroke="#888"
           />
           {currForm && show.dancers.map(dancer => {
-            const pos = currForm.positions[dancer.id];
+            const pos = displayed[dancer.id];
             if (pos === undefined) return null;
             const posPixels = stageToPixels(pos, view);
             return (
@@ -90,7 +137,7 @@ function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveD
                 key={dancer.id}
                 x={posPixels.x}
                 y={posPixels.y}
-                draggable={menu === null}
+                draggable={menu === null && anim === null}
                 onDragEnd={(e) => {
                   const newPosPx = { x: e.target.x(), y: e.target.y() };
                   const newPosFt = pixelsToStage(newPosPx, view);

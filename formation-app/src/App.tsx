@@ -283,7 +283,7 @@ function App() {
       <button onClick={undo} disabled={history.past.length === 0}>Undo</button>
       <button onClick={redo} disabled={history.future.length === 0}>Redo</button>
       <button onClick={addDancer} disabled={!show}>Add dancer</button>
-      {show && selectedFormId !== null && <StageCanvas show={show} formationId={selectedFormId} width={900} height={500} onMoveDancer={moveDancer} onRemoveDancer={removeDancer} />}
+      {show && selectedFormId !== null && <StageCanvas show={show} formationId={selectedFormId} width={900} height={500} onMoveDancer={moveDancer} onRemoveDancer={removeDancer} transitionMs={600}/>}
     </main>
   );
 }
