@@ -10,6 +10,8 @@ const DEFAULT_HOLD_SECS = 2;
 const DEFAULT_DANCER_NAME = "PANDA"
 const DEFAULT_DANCER_COLOR = "#ff69b4";
 
+const ARROW_TRANSITION_MS = 300;
+
 const testShow: Show = {
   version: 1,
   name: "Test Show",
@@ -60,14 +62,20 @@ function App() {
   const [show, setShow] = useState<Show | null>(null);
   const [selectedFormId, setSelectedFormId] = useState<FormationId | null>(null);
   const [history, setHistory] = useState<UndoHistory>({ past: [], future: [] });
+  const [transitionMs, setTransitionMs] = useState(0);
 
   const currentIndex = show ? show.formations.findIndex(form => form.id === selectedFormId) : -1;
+
+  function selectFormation(id: FormationId | null, ms = 0) {
+    setTransitionMs(ms);
+    setSelectedFormId(id);
+  }
 
   async function load() {
     try {
       const loaded = await invoke<Show>("load_show", { path });
       setShow(loaded);
-      setSelectedFormId(loaded.formations[0]?.id ?? null);
+      selectFormation(loaded.formations[0]?.id ?? null);
       setHistory({ past: [], future: [] });
     } catch (e) {
       console.error("Failed to load show: ", e);
@@ -87,20 +95,20 @@ function App() {
     if (!show) return;
     const targetIndex = currentIndex - 1;
     if (targetIndex < 0) return;
-    setSelectedFormId(show.formations[targetIndex].id);
+    selectFormation(show.formations[targetIndex].id, ARROW_TRANSITION_MS);
   }
 
   function goNext() {
     if (!show) return;
     const targetIndex = currentIndex + 1;
     if (targetIndex >= show.formations.length) return;
-    setSelectedFormId(show.formations[targetIndex].id);
+    selectFormation(show.formations[targetIndex].id, ARROW_TRANSITION_MS);
   }
 
   function commit(newShow: Show, newSelectedId: FormationId | null) {
     if (!show) {
       setShow(newShow);
-      setSelectedFormId(newSelectedId);
+      selectFormation(newSelectedId);
       return;
     }
     const entry = { show, selectedFormId };
@@ -108,7 +116,7 @@ function App() {
     setHistory({ past: newPastHistory, future: [] });
 
     setShow(newShow);
-    setSelectedFormId(newSelectedId);
+    selectFormation(newSelectedId);
   }
 
   function addDancer() {
@@ -196,7 +204,7 @@ function App() {
       future: [...history.future, current]
     });
     setShow(previous.show);
-    setSelectedFormId(previous.selectedFormId);
+    selectFormation(previous.selectedFormId);
   }
 
   function redo() {
@@ -209,12 +217,12 @@ function App() {
       future: history.future.slice(0, -1),
     });
     setShow(next.show);
-    setSelectedFormId(next.selectedFormId);
+    selectFormation(next.selectedFormId);
   }
 
   function newTestShow() {
     setShow(testShow);
-    setSelectedFormId(testShow.formations[0].id);
+    selectFormation(testShow.formations[0].id);
     setHistory({ past: [], future: [] });
   }
 
@@ -267,23 +275,21 @@ function App() {
       <button onClick={newTestShow}>
         New test show
       </button>
-      <button onClick={goPrev} disabled={currentIndex <= 0}>Prev</button>
       {show && show.formations.map(f => (
         <button
           key={f.id}
-          onClick={() => setSelectedFormId(f.id)}
+          onClick={() => selectFormation(f.id)}
           disabled={f.id === selectedFormId}
         >
           {f.name}
         </button>
       ))}
-      <button onClick={goNext} disabled={!show || currentIndex >= show.formations.length - 1}>Next</button>
       <button onClick={addFormation} disabled={!show || currentIndex === -1}>Add Formation</button>
       <button onClick={removeFormation} disabled={!show || currentIndex === -1 || show.formations.length <= 1}>Remove Formation</button>
       <button onClick={undo} disabled={history.past.length === 0}>Undo</button>
       <button onClick={redo} disabled={history.future.length === 0}>Redo</button>
       <button onClick={addDancer} disabled={!show}>Add dancer</button>
-      {show && selectedFormId !== null && <StageCanvas show={show} formationId={selectedFormId} width={900} height={500} onMoveDancer={moveDancer} onRemoveDancer={removeDancer} transitionMs={600}/>}
+      {show && selectedFormId !== null && <StageCanvas show={show} formationId={selectedFormId} width={900} height={500} onMoveDancer={moveDancer} onRemoveDancer={removeDancer} transitionMs={transitionMs}/>}
     </main>
   );
 }
