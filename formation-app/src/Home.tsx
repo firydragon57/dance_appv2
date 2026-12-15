@@ -2,6 +2,7 @@ import type { Show, OpenDoc, ShowEntry } from "./types";
 import { DEFAULT_TRANSITION_SECS, DEFAULT_HOLD_SECS } from "./defaults";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import "./Home.css";
 
 type HomeProps = {
   onOpen: (doc: OpenDoc) => void;
@@ -67,27 +68,36 @@ function Home({ onOpen }: HomeProps) {
   
   return (
     <main className="container">
-      <button onClick={addTestShow}>
-        Add test show to library
-      </button>
-
       {entries === null ? (
         <p>Loading...</p>
-      ) : entries.length === 0 ? (
-        <p>No shows yet</p>
       ) : (
-        <ul>
-          {entries.map(entry => (
-            <li key={entry.path}>
-              <button onClick={() => onOpen({ show: entry.show, path: entry.path })}>
-                {entry.show.name} · {new Date(entry.modifiedMs).toLocaleString()}
+        <>
+          {entries.length === 0 && <p>No shows yet. Create one to get started.</p>}
+
+          <div className="show-grid">
+            <button className="show-card new-card" onClick={addTestShow}>
+              <div className="card-preview">+</div>
+              <div className="card-name">New show</div>
+            </button>
+
+            {entries.map(entry => (
+              <button
+                key={entry.path}
+                className="show-card"
+                onClick={() => onOpen({ show: entry.show, path: entry.path })}
+              >
+                <div className="card-preview">{ }</div>
+                <div className="card-name">{entry.show.name}</div>
+                <div className="card-date">
+                  {new Date(entry.modifiedMs).toLocaleString()}
+                </div>
               </button>
-            </li>
-          ))}
-        </ul>
+            ))}
+          </div>
+        </>
       )}
     </main>
-  )
+  );
 }
 
 export default Home;
