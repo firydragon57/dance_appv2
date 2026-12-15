@@ -4,6 +4,7 @@ import type { Show, Formation, FormationId, DancerId, Position } from "./types";
 import StageCanvas from "./StageCanvas";
 import "./App.css";
 import { wingSlotPosition } from "./stage";
+import NumberField from "./NumberField";
 
 const DEFAULT_TRANSITION_SECS = 2;
 const DEFAULT_HOLD_SECS = 2;
@@ -65,6 +66,7 @@ function App() {
   const [transitionMs, setTransitionMs] = useState(0);
 
   const currentIndex = show ? show.formations.findIndex(form => form.id === selectedFormId) : -1;
+  const selectedFormation = show && currentIndex !== -1 ? show.formations[currentIndex] : null;
 
   function selectFormation(id: FormationId | null, ms = 0) {
     setTransitionMs(ms);
@@ -194,6 +196,18 @@ function App() {
     commit(newShow, newFormations[newIndex].id);
   }
 
+  function updateFormation(id: FormationId, changes: Partial<Omit<Formation, "id">>) {
+    if (!show) return;
+    const newShow = {
+      ...show,
+      formations: show.formations.map(f => f.id === id ? {
+        ...f,
+        ...changes
+      } : f)
+    };
+    commit(newShow, selectedFormId);
+  }
+
   function undo() {
     if (!show || history.past.length === 0) return;
     const previous = history.past[history.past.length - 1];
@@ -289,6 +303,26 @@ function App() {
       <button onClick={undo} disabled={history.past.length === 0}>Undo</button>
       <button onClick={redo} disabled={history.future.length === 0}>Redo</button>
       <button onClick={addDancer} disabled={!show}>Add dancer</button>
+      {selectedFormation && (
+        <>
+          <label>
+            Transition (s)
+            <NumberField
+              key={`t-${selectedFormation.id}`}
+              value={selectedFormation.transitionSecs}
+              onCommit={(v) => updateFormation(selectedFormation.id, { transitionSecs: v })}
+            />
+          </label>
+          <label>
+            Hold(s)
+            <NumberField 
+              key={`h-${selectedFormation.id}`}
+              value={selectedFormation.holdSecs}
+              onCommit={(v) => updateFormation(selectedFormation.id, { holdSecs: v })}
+            />
+          </label>
+        </>
+      )}
       {show && selectedFormId !== null && <StageCanvas show={show} formationId={selectedFormId} width={900} height={500} onMoveDancer={moveDancer} onRemoveDancer={removeDancer} transitionMs={transitionMs}/>}
     </main>
   );
