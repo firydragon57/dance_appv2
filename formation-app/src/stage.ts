@@ -10,29 +10,46 @@ export type View = {
 export const WING_WIDTH_FT = 8;
 const WING_SLOT_SPACING_FT = 2;
 
-export function computeView(
-  minX: number, maxX: number,
-  minY: number, maxY: number,
-  canvasWidth: number, canvasHeight: number
-): View {
-  const hScale = canvasWidth / (maxX - minX);
-  const vScale = canvasHeight / (maxY - minY);
-  const scale = Math.min(hScale, vScale);
+export type Area = { minX: number; maxX: number; minY: number; maxY: number };
+
+export function allowedArea(stageWidth: number, stageDepth: number): Area {
   return {
-    scale: scale,
-    offsetX: (canvasWidth - (scale * (maxX - minX))) / 2 - minX * scale,
-    offsetY: (canvasHeight - (scale * (maxY - minY))) / 2 - minY * scale,
+    minX: -WING_WIDTH_FT,
+    maxX: stageWidth + WING_WIDTH_FT,
+    minY: 0,
+    maxY: stageDepth,
   };
 }
 
-export function clampToArea(
-  p: Position,
-  minX: number, maxX: number,
-  minY: number, maxY: number
-): Position {
+// Grow an area outward by 'ft' on every side
+export function padArea(area: Area, ft: number): Area {
   return {
-    x: Math.min(Math.max(p.x, minX), maxX),
-    y: Math.min(Math.max(p.y, minY), maxY)
+    minX: area.minX - ft,
+    maxX: area.maxX + ft,
+    minY: area.minY - ft,
+    maxY: area.maxY + ft,
+  };
+}
+
+export function computeView(
+  area: Area,
+  canvasWidth: number,
+  canvasHeight: number
+): View {
+  const hScale = canvasWidth / (area.maxX - area.minX);
+  const vScale = canvasHeight / (area.maxY - area.minY);
+  const scale = Math.min(hScale, vScale);
+  return {
+    scale: scale,
+    offsetX: (canvasWidth - (scale * (area.maxX - area.minX))) / 2 - area.minX * scale,
+    offsetY: (canvasHeight - (scale * (area.maxY - area.minY))) / 2 - area.minY * scale,
+  };
+}
+
+export function clampToArea(p: Position, area: Area): Position {
+  return {
+    x: Math.min(Math.max(p.x, area.minX), area.maxX),
+    y: Math.min(Math.max(p.y, area.minY), area.maxY)
   };
 }
 
@@ -71,5 +88,5 @@ export function lerpPosition(a: Position, b: Position, t: number): Position {
 }
 
 export function easeInOut(t: number): number {
-  return t * t * (3 - 2 * t)
+  return t * t * (3 - 2 * t);
 }

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Stage, Layer, Rect, Circle, Group, Text } from "react-konva";
-import { computeView, stageToPixels, pixelsToStage, WING_WIDTH_FT, clampToArea, lerpPosition, easeInOut } from "./stage";
+import { computeView, stageToPixels, pixelsToStage, WING_WIDTH_FT, clampToArea, lerpPosition, easeInOut, padArea, allowedArea } from "./stage";
 import type { Show, FormationId, DancerId, Position } from "./types";
 
 type StageCanvasProps = {
@@ -31,21 +31,11 @@ const LABEL_FONT_SIZE_PX = 13;
 const VIEW_PADDING_FT = 1;
 
 function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveDancer, transitionMs }: StageCanvasProps) {
-  const allowedMinX = -WING_WIDTH_FT;
-  const allowedMaxX = show.stageWidth + WING_WIDTH_FT;
-  const allowedMinY = 0;
-  const allowedMaxY = show.stageDepth;
   
-  const view = computeView(
-    allowedMinX - VIEW_PADDING_FT,
-    allowedMaxX + VIEW_PADDING_FT,
-    allowedMinY - VIEW_PADDING_FT,
-    allowedMaxY + VIEW_PADDING_FT,
-    width,
-    height
-  );
+  const area = allowedArea(show.stageWidth, show.stageDepth);
+  const view = computeView(padArea(area, VIEW_PADDING_FT), width, height);
   const corner = stageToPixels({ x: 0, y: 0 }, view);
-  const wingCorner = stageToPixels({ x: allowedMinX, y: allowedMinY }, view);
+  const wingCorner = stageToPixels({ x: area.minX, y: area.minY }, view);
   const currForm = show.formations.find(form => form.id === formationId);
   const radiusPx = DANCER_RADIUS_FT * view.scale;
 
@@ -116,8 +106,8 @@ function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveD
           <Rect
             x={wingCorner.x}
             y={wingCorner.y}
-            width={(allowedMaxX - allowedMinX) * view.scale}
-            height={(allowedMaxY - allowedMinY) * view.scale}
+            width={(area.maxX - area.minX) * view.scale}
+            height={(area.maxY - area.minY) * view.scale}
             stroke="#555"
             dash={[6, 4]}
           />
@@ -145,13 +135,7 @@ function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveD
                 }}
                 dragBoundFunc={(posPx) => {
                   const posFt = pixelsToStage(posPx, view);
-                  const newPosFt = clampToArea(
-                    posFt,
-                    allowedMinX,
-                    allowedMaxX,
-                    allowedMinY,
-                    allowedMaxY
-                  );
+                  const newPosFt = clampToArea(posFt, area);
                   return stageToPixels(newPosFt, view);
                 }}
                 onContextMenu={(e) => {
