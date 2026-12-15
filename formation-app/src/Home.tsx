@@ -1,4 +1,5 @@
-import type { Show, OpenDoc, ShowEntry } from "./types";
+import type { OpenDoc, ShowEntry, Show } from "./types";
+import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import StagePreview from "./StagePreview";
@@ -30,15 +31,36 @@ function Home({ onOpen }: HomeProps) {
         (entries ?? []).map(e => e.show.name)
       );
       const show = createShow(name, values.stageWidth, values.stageDepth, values.dancerCount);
-
-      const dir = await invoke<string>("library_dir");
-      const path = `${dir}/${crypto.randomUUID()}.fmn`;
-      await invoke("save_show", { show, path });
+      const path = await saveToLibrary(show);
 
       setShowForm(false);
-      onOpen({ show, path })
+      onOpen({ show, path });
     } catch (e) {
       console.error("Failed to create show: ", e);
+    }
+  }
+
+  async function saveToLibrary(show: Show): Promise<string> {
+    const dir = await invoke<string>("library_dir");
+    const path = `${dir}/${crypto.randomUUID()}.fmn`;
+    await invoke("save_show", { show, path });
+    return path;
+  }
+
+  async function importShow() {
+    try {
+      const picked = await open({
+        multiple: false,
+        filters: [{ name: "Formation show", extensions: ["fmn"] }],
+      });
+
+      if (picked === null) return;
+
+      const show = await invoke<Show>("load_show", { path: picked });
+      const path = await saveToLibrary(show);
+      onOpen({ show, path });
+    } catch (e) {
+      console.error("Failed to import show: ", e);
     }
   }
   
@@ -48,6 +70,7 @@ function Home({ onOpen }: HomeProps) {
         <p>Loading...</p>
       ) : (
         <>
+          <button onClick={importShow}>Open other…</button>
           {entries.length === 0 && <p>No shows yet. Create one to get started.</p>}
 
           <div className="show-grid">
