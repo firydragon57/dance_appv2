@@ -64,11 +64,13 @@ function App() {
   const [selectedFormId, setSelectedFormId] = useState<FormationId | null>(null);
   const [history, setHistory] = useState<UndoHistory>({ past: [], future: [] });
   const [transitionMs, setTransitionMs] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
 
   const currentIndex = show ? show.formations.findIndex(form => form.id === selectedFormId) : -1;
   const selectedFormation = show && currentIndex !== -1 ? show.formations[currentIndex] : null;
 
   function selectFormation(id: FormationId | null, ms = 0) {
+    setIsPlaying(false);
     setTransitionMs(ms);
     setSelectedFormId(id);
   }
@@ -155,7 +157,7 @@ function App() {
     };
 
     commit(newShow, selectedFormId);
-  } 
+  }
 
   function moveDancer(dancerId: DancerId, pos: Position) {
     if (!show) return;
@@ -172,7 +174,7 @@ function App() {
   function addFormation() {
     if (!show || currentIndex === -1) return;
     const current = show.formations[currentIndex];
-    
+
     const formationCopy: Formation = {
       id: show.nextFormationId,
       name: `Formation ${show.nextFormationId}`,
@@ -183,7 +185,7 @@ function App() {
 
     const newFormations = [...show.formations.slice(0, currentIndex + 1), formationCopy, ...show.formations.slice(currentIndex + 1)];
     const newShow = { ...show, formations: newFormations, nextFormationId: show.nextFormationId + 1 };
-    
+
     commit(newShow, formationCopy.id);
   }
 
@@ -225,7 +227,7 @@ function App() {
     if (!show || history.future.length === 0) return;
     const next = history.future[history.future.length - 1];
     const current: HistoryEntry = { show, selectedFormId };
-  
+
     setHistory({
       past: [...history.past, current],
       future: history.future.slice(0, -1),
@@ -239,6 +241,30 @@ function App() {
     selectFormation(testShow.formations[0].id);
     setHistory({ past: [], future: [] });
   }
+
+  function togglePlay() {
+    setIsPlaying(p => !p);
+  }
+
+  useEffect(() => {
+    if (!isPlaying || !show || currentIndex === -1) return;
+
+    const current = show.formations[currentIndex];
+    const delay = transitionMs + current.holdSecs * 1000;
+
+    const timer = setTimeout(() => {
+      const next = show.formations[currentIndex + 1];
+      if (next) {
+        setTransitionMs(next.transitionSecs * 1000);
+        setSelectedFormId(next.id);
+      }
+      else {
+        setIsPlaying(false);
+      }
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [isPlaying, selectedFormId]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -260,7 +286,7 @@ function App() {
         }
         return;
       }
-      
+
       switch (event.key) {
         case 'ArrowLeft':
           event.preventDefault();
@@ -269,6 +295,10 @@ function App() {
         case 'ArrowRight':
           event.preventDefault();
           goNext();
+          break;
+        case ' ':
+          event.preventDefault();
+          togglePlay();
           break;
         default:
           break;
@@ -281,7 +311,7 @@ function App() {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [show, currentIndex, selectedFormId, history]);
-  
+
   return (
     <main className="container">
       <button className="save-button" onClick={save}>Save</button>
@@ -303,6 +333,9 @@ function App() {
       <button onClick={undo} disabled={history.past.length === 0}>Undo</button>
       <button onClick={redo} disabled={history.future.length === 0}>Redo</button>
       <button onClick={addDancer} disabled={!show}>Add dancer</button>
+      <button onClick={togglePlay} disabled={!show}>
+        {isPlaying ? "Stop" : "Play"}
+      </button>
       {selectedFormation && (
         <>
           <label>
@@ -315,7 +348,7 @@ function App() {
           </label>
           <label>
             Hold(s)
-            <NumberField 
+            <NumberField
               key={`h-${selectedFormation.id}`}
               value={selectedFormation.holdSecs}
               onCommit={(v) => updateFormation(selectedFormation.id, { holdSecs: v })}
