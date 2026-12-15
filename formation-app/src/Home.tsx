@@ -1,51 +1,18 @@
 import type { Show, OpenDoc, ShowEntry } from "./types";
-import { DEFAULT_TRANSITION_SECS, DEFAULT_HOLD_SECS } from "./defaults";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import StagePreview from "./StagePreview";
+import NewShowForm, { type NewShowValues } from "./NewShowForm";
 import "./Home.css";
+import { createShow, untitledName } from "./newShow";
 
 type HomeProps = {
   onOpen: (doc: OpenDoc) => void;
 };
 
-const testShow: Show = {
-  version: 1,
-  name: "Test Show",
-  stageWidth: 40,   // feet
-  stageDepth: 25,
-  dancers: [
-    { id: 1, name: "Priya", color: "#e63946" },
-    { id: 2, name: "Arjun", color: "#457b9d" },
-  ],
-  formations: [
-    {
-      id: 1,
-      name: "Opening",
-      positions: {
-        1: { x: 10, y: 10 },
-        2: { x: 20, y: 10 },
-      },
-      transitionSecs: DEFAULT_TRANSITION_SECS,
-      holdSecs: DEFAULT_HOLD_SECS,
-    },
-    {
-      id: 2,
-      name: "Diagonal",
-      positions: {
-        1: { x: 5, y: 15 },
-        2: { x: 25, y: 5 },
-      },
-      transitionSecs: DEFAULT_TRANSITION_SECS,
-      holdSecs: DEFAULT_HOLD_SECS,
-    },
-  ],
-  nextDancerId: 3,
-  nextFormationId: 3,
-};
-
 function Home({ onOpen }: HomeProps) {
   const [entries, setEntries] = useState<ShowEntry[] | null>(null);
+  const [showForm, setShowForm] = useState(false);
 
   function refresh() {
     invoke<ShowEntry[]>("list_shows")
@@ -56,14 +23,22 @@ function Home({ onOpen }: HomeProps) {
   useEffect(() => {
     refresh();
   }, []);
-
-  async function addTestShow() {
+  
+  async function createNewShow(values: NewShowValues) {
     try {
+      const name = values.name.trim() || untitledName(
+        (entries ?? []).map(e => e.show.name)
+      );
+      const show = createShow(name, values.stageWidth, values.stageDepth, values.dancerCount);
+
       const dir = await invoke<string>("library_dir");
-      await invoke("save_show", { show: testShow, path: `${dir}/Test Show.fmn` });
-      refresh();
+      const path = `${dir}/${crypto.randomUUID()}.fmn`;
+      await invoke("save_show", { show, path });
+
+      setShowForm(false);
+      onOpen({ show, path })
     } catch (e) {
-      console.error("Failed to add test show:", e);
+      console.error("Failed to create show: ", e);
     }
   }
   
@@ -76,7 +51,7 @@ function Home({ onOpen }: HomeProps) {
           {entries.length === 0 && <p>No shows yet. Create one to get started.</p>}
 
           <div className="show-grid">
-            <button className="show-card new-card" onClick={addTestShow}>
+            <button className="show-card new-card" onClick={() => setShowForm(true)}>
               <div className="card-preview">+</div>
               <div className="card-name">New show</div>
             </button>
@@ -97,6 +72,9 @@ function Home({ onOpen }: HomeProps) {
               </button>
             ))}
           </div>
+          {showForm && (
+            <NewShowForm onCreate={createNewShow} onCancel={() => setShowForm(false)} />
+          )}
         </>
       )}
     </main>

@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import type { Show, Formation, FormationId, DancerId, Position } from "./types";
 import StageCanvas from "./StageCanvas";
 import { wingSlotPosition } from "./stage";
@@ -6,6 +7,7 @@ import NumberField from "./NumberField";
 import { DEFAULT_DANCER_COLOR, DEFAULT_DANCER_NAME, DEFAULT_HOLD_SECS, DEFAULT_TRANSITION_SECS } from "./defaults";
 
 const ARROW_TRANSITION_MS = 300;
+const AUTOSAVE_DELAY_MS = 1000;
 
 type HistoryEntry = {
   show: Show;
@@ -23,7 +25,7 @@ type EditorProps = {
   onClose: () => void;
 };
 
-function Editor({ initialShow, onClose}: EditorProps) {
+function Editor({ initialShow, path, onClose}: EditorProps) {
   const [show, setShow] = useState<Show>(initialShow);
   const [selectedFormId, setSelectedFormId] = useState<FormationId | null>(
     initialShow.formations[0]?.id ?? null
@@ -31,6 +33,7 @@ function Editor({ initialShow, onClose}: EditorProps) {
   const [history, setHistory] = useState<UndoHistory>({ past: [], future: [] });
   const [transitionMs, setTransitionMs] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const savedShowRef = useRef(initialShow);
 
   const currentIndex = show ? show.formations.findIndex(form => form.id === selectedFormId) : -1;
   const selectedFormation = show && currentIndex !== -1 ? show.formations[currentIndex] : null;
@@ -175,6 +178,22 @@ function Editor({ initialShow, onClose}: EditorProps) {
   }
 
   useEffect(() => {
+    if (path === null) return;
+    if (show === savedShowRef.current) return;
+
+    const timer = setTimeout(() => {
+      invoke("save_show", { show, path })
+        .then(() => {
+          savedShowRef.current = show;
+          console.log("Saved");
+        })
+        .catch((e) => console.error("Autosave failed:", e));
+    }, AUTOSAVE_DELAY_MS);
+
+    return () => clearTimeout(timer);
+  }, [show, path]);
+
+  useEffect(() => {
     if (!isPlaying || !show || currentIndex === -1) return;
 
     const current = show.formations[currentIndex];
@@ -271,7 +290,7 @@ function Editor({ initialShow, onClose}: EditorProps) {
             />
           </label>
           <label>
-            Hold(s)
+            Hold (s)
             <NumberField
               key={`h-${selectedFormation.id}`}
               value={selectedFormation.holdSecs}
