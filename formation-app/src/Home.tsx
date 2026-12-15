@@ -1,6 +1,6 @@
 import type { Show, OpenDoc, ShowEntry } from "./types";
 import { DEFAULT_TRANSITION_SECS, DEFAULT_HOLD_SECS } from "./defaults";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 type HomeProps = {
@@ -43,24 +43,49 @@ const testShow: Show = {
 };
 
 function Home({ onOpen }: HomeProps) {
+  const [entries, setEntries] = useState<ShowEntry[] | null>(null);
+
+  function refresh() {
+    invoke<ShowEntry[]>("list_shows")
+      .then(setEntries)
+      .catch(e => console.error("Failed to list shows:", e));
+  }
+  
   useEffect(() => {
-    (async () => {
-      try {
-        const dir = await invoke<string>("library_dir");
-        await invoke("save_show", { show: testShow, path: `${dir}/Test Show.fmn` });
-        const shows = await invoke<ShowEntry[]>("list_shows");
-        console.log("Shows: ", shows);
-      } catch (e) {
-        console.error(e);
-      }
-    })();
+    refresh();
   }, []);
+
+  async function addTestShow() {
+    try {
+      const dir = await invoke<string>("library_dir");
+      await invoke("save_show", { show: testShow, path: `${dir}/Test Show.fmn` });
+      refresh();
+    } catch (e) {
+      console.error("Failed to add test show:", e);
+    }
+  }
   
   return (
     <main className="container">
-      <button onClick={() => onOpen({ show: testShow, path: null })}>
-        New test show
+      <button onClick={addTestShow}>
+        Add test show to library
       </button>
+
+      {entries === null ? (
+        <p>Loading...</p>
+      ) : entries.length === 0 ? (
+        <p>No shows yet</p>
+      ) : (
+        <ul>
+          {entries.map(entry => (
+            <li key={entry.path}>
+              <button onClick={() => onOpen({ show: entry.show, path: entry.path })}>
+                {entry.show.name} · {new Date(entry.modifiedMs).toLocaleString()}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </main>
   )
 }
