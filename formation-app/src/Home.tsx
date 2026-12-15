@@ -1,11 +1,12 @@
 import type { OpenDoc, ShowEntry, Show } from "./types";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, confirm } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import StagePreview from "./StagePreview";
 import NewShowForm, { type NewShowValues } from "./NewShowForm";
 import "./Home.css";
 import { createShow, untitledName } from "./newShow";
+import RenameField from "./RenameField";
 
 const APP_NAME = "Nakhraas Forms";
 const APP_VERSION = "0.1";
@@ -17,6 +18,8 @@ type HomeProps = {
 function Home({ onOpen }: HomeProps) {
   const [entries, setEntries] = useState<ShowEntry[] | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [menuPath, setMenuPath] = useState<string | null>(null); // which card's menu is open
+  const [renamingPath, setRenamingPath] = useState<string | null>(null); // which card is being renamed
 
   function refresh() {
     invoke<ShowEntry[]>("list_shows")
@@ -66,36 +69,74 @@ function Home({ onOpen }: HomeProps) {
       console.error("Failed to import show: ", e);
     }
   }
+
+  async function renameShow(entry: ShowEntry, name: string) {
+    try {
+      await invoke("save_show", { show: { ...entry.show, name }, path: entry.path });
+      setRenamingPath(null);
+      refresh();
+    } catch (e) {
+      console.error("Failed to rename show:", e);
+    }
+  }
+
+  async function deleteShow(entry: ShowEntry) {
+    try {
+      const ok = await confirm(
+        `Delete "${entry.show.name}"? This can't be undone.`,
+        { title: "Delete show", kind: "warning" }
+      );
+      if (!ok) return;
+  
+      await invoke("delete_show", { path: entry.path });
+      refresh();
+    } catch (e) {
+      console.error("Failed to delete show:", e);
+    }
+  }
+
+  useEffect(() => {
+    if (menuPath === null) return;
+    const close = () => setMenuPath(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("click", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuPath]);
   
   return (
     <div className="home">
       <header className="home-header">
         <div className="page-width home-header-inner">
-          <h1 className="app=title">{APP_NAME}</h1>
+          <h1 className="app-title">{APP_NAME}</h1>
           <button onClick={importShow}>Open other...</button>
         </div>
       </header>
       <main className="home-main">
         <div className="page-width">
-          <div className="home-content">
-            {entries === null ? (
-              <p>Loading...</p>
-            ) : (
-              <>
-                {entries.length === 0 && <p>No shows yet. Create one to get started.</p>}
-      
-                <div className="show-grid">
-                  <button className="show-card new-card" onClick={() => setShowForm(true)}>
-                    <div className="card-preview">+</div>
-                    <div className="card-info">
-                      <div className="card-name">New show</div>
-                      <div className="card-date">Blank show</div>
-                    </div>
-                  </button>
-      
-                  {entries.map(entry => (
+          {entries === null ? (
+            <p className="home-message">Loading...</p>
+          ) : (
+            <>
+              {entries.length === 0 && <p className="home-message">No shows yet. Create one to get started.</p>}
+    
+              <div className="show-grid">
+                <button className="show-card new-card" onClick={() => setShowForm(true)}>
+                  <div className="card-preview">+</div>
+                  <div className="card-info">
+                    <div className="card-name">New show</div>
+                    <div className="card-date">Blank show</div>
+                  </div>
+                </button>
+    
+                {entries.map(entry => (
+                  <div className="card-wrapper" key={entry.path}>
                     <button
-                      key={entry.path}
                       className="show-card"
                       onClick={() => onOpen({ show: entry.show, path: entry.path })}
                     >
@@ -109,14 +150,52 @@ function Home({ onOpen }: HomeProps) {
                         </div>
                       </div>
                     </button>
-                  ))}
-                </div>
-                {showForm && (
-                  <NewShowForm onCreate={createNewShow} onCancel={() => setShowForm(false)} />
-                )}
-              </>
-            )}
-          </div>
+                    <button
+                      className="card-edit"
+                      aria-label={`Edit ${entry.show.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMenuPath((p) => (p === entry.path ? null : entry.path));
+                      }}
+                    >
+                      ✎
+                    </button>
+                    {menuPath === entry.path && (
+                      <div className="card-menu" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          onClick={() => {
+                            setMenuPath(null);
+                            setRenamingPath(entry.path);
+                          }}
+                        >
+                          Rename
+                        </button>
+                        <button
+                          className="danger"
+                          onClick={() => {
+                            setMenuPath(null);
+                            deleteShow(entry);
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                    {renamingPath === entry.path && (
+                      <RenameField
+                        initial={entry.show.name}
+                        onCommit={(name) => renameShow(entry, name)}
+                        onCancel={() => setRenamingPath(null)}
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+              {showForm && (
+                <NewShowForm onCreate={createNewShow} onCancel={() => setShowForm(false)} />
+              )}
+            </>
+          )}
         </div>
       </main>
       <footer className="home-footer">

@@ -87,12 +87,30 @@ fn list_shows(app: tauri::AppHandle) -> Result<Vec<ShowEntry>, String> {
     Ok(entries)
 }
 
+#[tauri::command]
+fn delete_show(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    let library = library_path(&app)?
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    let target = Path::new(&path)
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+
+    // only delete .fmn files that sit int he library
+    let in_library = target.parent() == Some(library.as_path());
+    let is_show = target.extension().and_then(|e| e.to_str()) == Some("fmn");
+    if !in_library || !is_show {
+        return Err("Refusing to delete a file outside the show library".into());
+    }
+    std::fs::remove_file(&target).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![save_show, load_show, library_dir, list_shows])
+        .invoke_handler(tauri::generate_handler![save_show, load_show, library_dir, list_shows, delete_show])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
