@@ -1,0 +1,57 @@
+:root {
+  --color-red: #c8102e;
+  --color-red-dark: #9b0c23;
+  --color-black: #1e1e1e;      /* page background */
+  --color-surface: #2a2a2a;    /* cards, panels */
+  --color-surface-2: #363636;  /* inputs, buttons */
+  --color-border: #474747;
+  --color-white: #ffffff;
+  --color-text-muted: #a3a3a3;
+
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-white);
+  background: var(--color-black);
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+}
+
+html, body, #root {
+  margin: 0;
+  height: 100%;
+}
+
+input,
+button {
+  font: inherit;
+  color: var(--color-white);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 0.5em 1em;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--color-red);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-red);
+  outline-offset: 2px;
+}

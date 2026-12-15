@@ -7,6 +7,9 @@ import NewShowForm, { type NewShowValues } from "./NewShowForm";
 import "./Home.css";
 import { createShow, untitledName } from "./newShow";
 
+const APP_NAME = "Nakhraas Forms";
+const APP_VERSION = "0.1";
+
 type HomeProps = {
   onOpen: (doc: OpenDoc) => void;
 };
@@ -65,42 +68,63 @@ function Home({ onOpen }: HomeProps) {
   }
   
   return (
-    <main className="container">
-      {entries === null ? (
-        <p>Loading...</p>
-      ) : (
-        <>
-          <button onClick={importShow}>Open other…</button>
-          {entries.length === 0 && <p>No shows yet. Create one to get started.</p>}
-
-          <div className="show-grid">
-            <button className="show-card new-card" onClick={() => setShowForm(true)}>
-              <div className="card-preview">+</div>
-              <div className="card-name">New show</div>
-            </button>
-
-            {entries.map(entry => (
-              <button
-                key={entry.path}
-                className="show-card"
-                onClick={() => onOpen({ show: entry.show, path: entry.path })}
-              >
-                <div className="card-preview">
-                  <StagePreview show={entry.show} />
+    <div className="home">
+      <header className="home-header">
+        <div className="page-width home-header-inner">
+          <h1 className="app=title">{APP_NAME}</h1>
+          <button onClick={importShow}>Open other...</button>
+        </div>
+      </header>
+      <main className="home-main">
+        <div className="page-width">
+          <div className="home-content">
+            {entries === null ? (
+              <p>Loading...</p>
+            ) : (
+              <>
+                {entries.length === 0 && <p>No shows yet. Create one to get started.</p>}
+      
+                <div className="show-grid">
+                  <button className="show-card new-card" onClick={() => setShowForm(true)}>
+                    <div className="card-preview">+</div>
+                    <div className="card-info">
+                      <div className="card-name">New show</div>
+                      <div className="card-date">Blank show</div>
+                    </div>
+                  </button>
+      
+                  {entries.map(entry => (
+                    <button
+                      key={entry.path}
+                      className="show-card"
+                      onClick={() => onOpen({ show: entry.show, path: entry.path })}
+                    >
+                      <div className="card-preview">
+                        <StagePreview show={entry.show} />
+                      </div>
+                      <div className="card-info">
+                        <div className="card-name">{entry.show.name}</div>
+                        <div className="card-date">
+                          {new Date(entry.modifiedMs).toLocaleString()}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
                 </div>
-                <div className="card-name">{entry.show.name}</div>
-                <div className="card-date">
-                  {new Date(entry.modifiedMs).toLocaleString()}
-                </div>
-              </button>
-            ))}
+                {showForm && (
+                  <NewShowForm onCreate={createNewShow} onCancel={() => setShowForm(false)} />
+                )}
+              </>
+            )}
           </div>
-          {showForm && (
-            <NewShowForm onCreate={createNewShow} onCancel={() => setShowForm(false)} />
-          )}
-        </>
-      )}
-    </main>
+        </div>
+      </main>
+      <footer className="home-footer">
+        <div className="page-width">
+          Made for Northeastern Nakhraas · v{APP_VERSION}
+        </div>
+      </footer>
+    </div>
   );
 }
 

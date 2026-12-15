@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { OpenDoc } from "./types";
 import Home from "./Home";
 import Editor from "./Editor";
-import "./App.css";
+import "./theme.css";
 
 function App() {
   const [openDoc, setOpenDoc] = useState<OpenDoc | null>(null);
