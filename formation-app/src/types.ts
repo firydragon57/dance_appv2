@@ -32,11 +32,18 @@ export type Show = {
   dancers: Dancer[];
   formations: Formation[];
   nextDancerId: DancerId;
-  nextFormationId: FormationId
+  nextFormationId: FormationId;
 }
 
 // Open Shows
 export type OpenDoc = {
   show: Show;
   path: string | null;
+};
+
+// Show Entry
+export type ShowEntry = {
+  path: string;
+  modifiedMs: number;
+  show: Show;
 };

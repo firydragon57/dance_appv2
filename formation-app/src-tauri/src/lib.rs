@@ -1,5 +1,18 @@
 mod models;
+
 use models::Show;
+use std::path::{Path, PathBuf};
+use tauri::Manager;
+use serde::Serialize;
+use std::time::UNIX_EPOCH;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShowEntry {
+    path: String,
+    modified_ms: u64,
+    show: Show,
+}
 
 #[tauri::command]
 fn save_show(show: Show, path: String) -> Result<(), String> {
@@ -8,11 +21,70 @@ fn save_show(show: Show, path: String) -> Result<(), String> {
     Ok(())
 }
 
+fn read_show(path: &Path) -> Result<Show, String> {
+    let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    serde_json::from_str(&content).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn load_show(path: String) -> Result<Show, String> {
-    let show_content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-    let show = serde_json::from_str(&show_content).map_err(|e| e.to_string())?;
-    Ok(show)
+    read_show(Path::new(&path))
+}
+
+// Returns the library folder, creating it if it doesn't exist yet
+fn library_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("Shows");
+
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
+#[tauri::command]
+fn library_dir(app: tauri::AppHandle) -> Result<String, String> {
+    let dir = library_path(&app)?;
+    Ok(dir.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+fn list_shows(app: tauri::AppHandle) -> Result<Vec<ShowEntry>, String> {
+    let dir = library_path(&app)?;
+    let mut entries = Vec::new();
+
+    for entry in std::fs::read_dir(&dir).map_err(|e| e.to_string())? {
+        // Skip anything we can't read
+        let Ok(entry) = entry else { continue };
+        let path = entry.path();
+
+        // Only .fmn files
+        if path.extension().and_then(|ext| ext.to_str()) != Some("fmn") {
+            continue;
+        }
+
+        // Skip currupted files
+        let Ok(show) = read_show(&path) else { continue };
+
+        let modified_ms = entry
+            .metadata()
+            .ok()
+            .and_then(|m| m.modified().ok())
+            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0);
+
+        entries.push(ShowEntry {
+            path: path.to_string_lossy().into_owned(),
+            modified_ms,
+            show
+        });
+    }
+
+    // Newest first
+    entries.sort_by(|a, b| b.modified_ms.cmp(&a.modified_ms));
+    Ok(entries)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -20,7 +92,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![save_show, load_show])
+        .invoke_handler(tauri::generate_handler![save_show, load_show, library_dir, list_shows])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

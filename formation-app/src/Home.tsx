@@ -1,5 +1,7 @@
-import type { Show, OpenDoc } from "./types";
+import type { Show, OpenDoc, ShowEntry } from "./types";
 import { DEFAULT_TRANSITION_SECS, DEFAULT_HOLD_SECS } from "./defaults";
+import { useEffect } from "react";
+import { invoke } from "@tauri-apps/api/core";
 
 type HomeProps = {
   onOpen: (doc: OpenDoc) => void;
@@ -41,6 +43,19 @@ const testShow: Show = {
 };
 
 function Home({ onOpen }: HomeProps) {
+  useEffect(() => {
+    (async () => {
+      try {
+        const dir = await invoke<string>("library_dir");
+        await invoke("save_show", { show: testShow, path: `${dir}/Test Show.fmn` });
+        const shows = await invoke<ShowEntry[]>("list_shows");
+        console.log("Shows: ", shows);
+      } catch (e) {
+        console.error(e);
+      }
+    })();
+  }, []);
+  
   return (
     <main className="container">
       <button onClick={() => onOpen({ show: testShow, path: null })}>
