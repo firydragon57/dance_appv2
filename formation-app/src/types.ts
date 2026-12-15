@@ -34,3 +34,9 @@ export type Show = {
   nextDancerId: DancerId;
   nextFormationId: FormationId
 }
+
+// Open Shows
+export type OpenDoc = {
+  show: Show;
+  path: string | null;
+};

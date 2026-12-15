@@ -5,9 +5,10 @@ pub type DancerId = u32;
 pub type FormationId = u32;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-pub struct Position { // Stage units, not pixels
+pub struct Position {
+    // Stage units, not pixels
     pub x: f32,
-    pub y: f32
+    pub y: f32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -17,8 +18,12 @@ pub struct Dancer {
     pub color: String, // hex number for color
 }
 
-fn default_transition_secs() -> f32 { 2.0 }
-fn default_hold_secs() -> f32 { 2.0 }
+fn default_transition_secs() -> f32 {
+    2.0
+}
+fn default_hold_secs() -> f32 {
+    2.0
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -29,7 +34,7 @@ pub struct Formation {
     #[serde(default = "default_transition_secs")]
     pub transition_secs: f32,
     #[serde(default = "default_hold_secs")]
-    pub hold_secs: f32
+    pub hold_secs: f32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -42,5 +47,5 @@ pub struct Show {
     pub dancers: Vec<Dancer>,
     pub formations: Vec<Formation>,
     pub next_dancer_id: DancerId,
-    pub next_formation_id: FormationId
+    pub next_formation_id: FormationId,
 }
