@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Show, Formation, FormationId, DancerId, Position } from "./types";
 import StageCanvas from "./StageCanvas";
@@ -33,7 +33,11 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
   const [history, setHistory] = useState<UndoHistory>({ past: [], future: [] });
   const [transitionMs, setTransitionMs] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const savedShowRef = useRef(initialShow);
+  const [savedShow, setSavedShow] = useState<Show>(initialShow);
+  const [saveFailed, setSaveFailed] = useState(false);
+
+  const isDirty = path !== null && show !== savedShow;
+  const saveLabel = saveFailed ? "Couldn't save" : isDirty ? "Saving..." : "Saved";
 
   const currentIndex = show ? show.formations.findIndex(form => form.id === selectedFormId) : -1;
   const selectedFormation = show && currentIndex !== -1 ? show.formations[currentIndex] : null;
@@ -177,21 +181,35 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
     setIsPlaying(p => !p);
   }
 
+  async function handleClose() {
+    try {
+      if (isDirty) {
+        await invoke("save_show", { show, path });
+      }
+      onClose();
+    } catch (e) {
+      console.error("Failed to save before closing:", e);
+      setSaveFailed(true);
+    }
+  }
+
   useEffect(() => {
-    if (path === null) return;
-    if (show === savedShowRef.current) return;
+    if (!isDirty) return;
 
     const timer = setTimeout(() => {
       invoke("save_show", { show, path })
         .then(() => {
-          savedShowRef.current = show;
-          console.log("Saved");
+          setSavedShow(show);
+          setSaveFailed(false);
         })
-        .catch((e) => console.error("Autosave failed:", e));
+        .catch((e) => {
+          console.error("Autosave failed:", e);
+          setSaveFailed(true);
+        });
     }, AUTOSAVE_DELAY_MS);
 
     return () => clearTimeout(timer);
-  }, [show, path]);
+  }, [show, savedShow, path]);
 
   useEffect(() => {
     if (!isPlaying || !show || currentIndex === -1) return;
@@ -261,7 +279,8 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
 
   return (
     <main className="container">
-      <button onClick={onClose}>← Home</button>
+      <button onClick={handleClose}>← Home</button>
+      <span className="save-status">{saveLabel}</span>
       {show && show.formations.map(f => (
         <button
           key={f.id}
