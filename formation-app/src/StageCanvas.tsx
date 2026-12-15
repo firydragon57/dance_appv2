@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Stage, Layer, Rect, Circle, Group, Text } from "react-konva";
-import { computeView, stageToPixels, pixelsToStage, WING_WIDTH_FT, clampToArea, lerpPosition, easeInOut, padArea, allowedArea } from "./stage";
+import { computeView, stageToPixels, pixelsToStage, clampToArea, lerpPosition, easeInOut, padArea, allowedArea } from "./stage";
 import type { Show, FormationId, DancerId, Position } from "./types";
 
 type StageCanvasProps = {

@@ -1,0 +1,46 @@
+import { Stage, Layer, Rect, Circle } from "react-konva";
+import { useElementSize } from "./useElementSize";
+import { computeView, stageToPixels } from "./stage";
+import type { Show } from "./types";
+
+const PREVIEW_DANCER_RADIUS_FT = 0.75;
+
+function StagePreview({ show }: { show: Show }) {
+  const { ref, size } = useElementSize<HTMLDivElement>();
+  const formation = show.formations[0];
+
+  const stageArea = { minX: 0, maxX: show.stageWidth, minY: 0, maxY: show.stageDepth };
+  const view = computeView(
+    stageArea,
+    size.width,
+    size.height,
+    "cover"
+  );
+
+  return (
+    <div ref={ref} style={{ width: "100%", height: "100%" }}>
+      {size.width > 0 && (
+        <Stage width={size.width} height={size.height} listening={false}>
+          <Layer>
+            {formation && show.dancers.map(dancer => {
+              const pos = formation.positions[dancer.id];
+              if (pos === undefined) return null;
+              const p = stageToPixels(pos, view);
+              return (
+                <Circle
+                  key={dancer.id}
+                  x={p.x}
+                  y={p.y}
+                  radius={PREVIEW_DANCER_RADIUS_FT * view.scale}
+                  fill={dancer.color}
+                />
+              );
+            })}
+          </Layer>
+        </Stage>
+      )}
+    </div>
+  );
+}
+
+export default StagePreview;

@@ -2,6 +2,7 @@ import type { Show, OpenDoc, ShowEntry } from "./types";
 import { DEFAULT_TRANSITION_SECS, DEFAULT_HOLD_SECS } from "./defaults";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import StagePreview from "./StagePreview";
 import "./Home.css";
 
 type HomeProps = {
@@ -11,8 +12,8 @@ type HomeProps = {
 const testShow: Show = {
   version: 1,
   name: "Test Show",
-  stageWidth: 30,   // feet
-  stageDepth: 20,
+  stageWidth: 40,   // feet
+  stageDepth: 25,
   dancers: [
     { id: 1, name: "Priya", color: "#e63946" },
     { id: 2, name: "Arjun", color: "#457b9d" },
@@ -86,7 +87,9 @@ function Home({ onOpen }: HomeProps) {
                 className="show-card"
                 onClick={() => onOpen({ show: entry.show, path: entry.path })}
               >
-                <div className="card-preview">{ }</div>
+                <div className="card-preview">
+                  <StagePreview show={entry.show} />
+                </div>
                 <div className="card-name">{entry.show.name}</div>
                 <div className="card-date">
                   {new Date(entry.modifiedMs).toLocaleString()}

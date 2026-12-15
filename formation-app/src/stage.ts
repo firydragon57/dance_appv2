@@ -34,11 +34,12 @@ export function padArea(area: Area, ft: number): Area {
 export function computeView(
   area: Area,
   canvasWidth: number,
-  canvasHeight: number
+  canvasHeight: number,
+  fit: "contain" | "cover" = "contain"
 ): View {
   const hScale = canvasWidth / (area.maxX - area.minX);
   const vScale = canvasHeight / (area.maxY - area.minY);
-  const scale = Math.min(hScale, vScale);
+  const scale = fit === "cover" ? Math.max(hScale, vScale) : Math.min(hScale, vScale);
   return {
     scale: scale,
     offsetX: (canvasWidth - (scale * (area.maxX - area.minX))) / 2 - area.minX * scale,
