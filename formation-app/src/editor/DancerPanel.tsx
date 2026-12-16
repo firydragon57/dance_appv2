@@ -1,5 +1,8 @@
-import type { Show, DancerId } from "../model/types";
+import type { Show, DancerId, Dancer } from "../model/types";
+import { useEffect, useState } from "react";
 import EditableText from "../components/EditableText";
+import ContextMenu from "../components/ContextMenu";
+import ColorPicker from "../components/ColorPicker";
 import "./DancerPanel.css";
 
 type DancerPanelProps = {
@@ -8,12 +11,32 @@ type DancerPanelProps = {
   selectedDancerIds: DancerId[];
   onSelectDancers: (ids: DancerId[]) => void;
   onToggle: () => void;
-  onRename: (id: DancerId, name: string) => void;
+  onUpdate: (id: DancerId, changes: Partial<Omit<Dancer, "id">>) => void;
   onRemove: (id: DancerId) => void;
   onAdd: () => void;
 };
 
-function DancerPanel({ show, isOpen, selectedDancerIds, onSelectDancers, onToggle, onRename, onRemove, onAdd }: DancerPanelProps) {
+type PickerState = { dancerId: DancerId; x: number; y: number };
+
+function DancerPanel({ show, isOpen, selectedDancerIds, onSelectDancers, onToggle, onUpdate, onRemove, onAdd }: DancerPanelProps) {
+  const [picker, setPicker] = useState<PickerState | null>(null);
+
+  useEffect(() => {
+    if (!picker) return;
+    const close = () => setPicker(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("click", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [picker]);
+
+  const pickerDancer = picker ? show.dancers.find((d) => d.id === picker.dancerId) : undefined;
+  
   return (
     <aside className={isOpen ? "dancer-panel" : "dancer-panel collapsed"}>
       {isOpen ? (
@@ -36,11 +59,17 @@ function DancerPanel({ show, isOpen, selectedDancerIds, onSelectDancers, onToggl
                   className="dancer-swatch"
                   style={{ background: d.color }}
                   aria-label={`Change color for ${d.name}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectDancers([d.id]);
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setPicker({ dancerId: d.id, x: rect.right + 6, y: rect.top });
+                  }}
                 />
                 <EditableText
                   className="dancer-name"
                   value={d.name}
-                  onCommit={(name) => onRename(d.id, name)}
+                  onCommit={(name) => onUpdate(d.id, { name })}
                 />
                 <button
                   className="dancer-remove"
@@ -57,6 +86,14 @@ function DancerPanel({ show, isOpen, selectedDancerIds, onSelectDancers, onToggl
           </ul>
 
           <button className="panel-add" onClick={onAdd}>+ Add dancer</button>
+          {picker && pickerDancer && (
+            <ContextMenu x={picker.x} y={picker.y}>
+              <ColorPicker
+                current={pickerDancer.color}
+                onPick={(color) => onUpdate(pickerDancer.id, { color })}
+              />
+            </ContextMenu>
+          )}
         </>
       ) : (
         <button className="panel-open-button" onClick={onToggle} aria-label="Show dancers">

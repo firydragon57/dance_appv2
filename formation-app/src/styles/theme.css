@@ -120,3 +120,26 @@ button:focus-visible {
   outline: none;
   border-bottom: 1px solid var(--color-red);   /* the only sign it's being edited */
 }
+
+.color-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 28px);
+  gap: 8px;
+  padding: 10px;
+}
+
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 6px;
+  border: 2px solid transparent;
+}
+
+.color-swatch.current {
+  border-color: var(--color-white);
+}
+
+.color-swatch:hover:not(:disabled) {
+  border-color: var(--color-white);
+}

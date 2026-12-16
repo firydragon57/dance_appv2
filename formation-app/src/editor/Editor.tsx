@@ -93,6 +93,14 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
     commit(newShow, selectedFormId);
   }
 
+  function updateDancer(id: DancerId, changes: Partial<Omit<Dancer, "id">>) {
+    const newShow = {
+      ...show,
+      dancers: show.dancers.map((d) => (d.id === id ? { ...d, ...changes } : d)),
+    };
+    commit(newShow, selectedFormId);
+  }
+
   function removeDancer(dancerId: DancerId) {
     const newShow = {
       ...show,
@@ -105,14 +113,6 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
     };
     commit(newShow, selectedFormId);
     setSelectedDancerIds((ids) => ids.filter((id) => id !== dancerId));
-  }
-
-  function renameDancer(id: DancerId, name: string) {
-    const newShow = {
-      ...show,
-      dancers: show.dancers.map((d) => (d.id === id ? { ...d, name } : d))
-    };
-    commit(newShow, selectedFormId);
   }
 
   function moveDancer(dancerId: DancerId, pos: Position) {
@@ -348,7 +348,7 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
           selectedDancerIds={selectedDancerIds}
           onSelectDancers={setSelectedDancerIds}
           onToggle={() => setIsPanelOpen((open) => !open)}
-          onRename={renameDancer}
+          onUpdate={updateDancer}
           onRemove={removeDancer}
           onAdd={addDancer}
         />
