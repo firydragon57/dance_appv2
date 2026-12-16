@@ -1,8 +1,8 @@
+import { Fragment, useEffect, useState } from "react";
 import type { Show, Formation, FormationId } from "./types";
 import StagePreview from "./StagePreview";
 import NumberField from "./NumberField";
 import ContextMenu from "./ContextMenu";
-import { useState, useEffect } from "react";
 import "./FormationStrip.css";
 
 type FormationStripProps = {
@@ -15,10 +15,14 @@ type FormationStripProps = {
   onUpdate: (id: FormationId, changes: Partial<Omit<Formation, "id">>) => void;
 };
 
-type CardMenu = { index: number; x: number; y: number };
+type StripMenu =
+  | { kind: "card"; index: number; x: number; y: number }
+  | { kind: "transition"; formationId: FormationId; x: number; y: number };
 
-function FormationStrip({ show, selectedFormId, onSelect, onAppend, onInsert, onRemove, onUpdate }: FormationStripProps) {
-  const [menu, setMenu] = useState<CardMenu | null>(null);
+function FormationStrip({
+  show, selectedFormId, onSelect, onAppend, onInsert, onRemove, onUpdate,
+}: FormationStripProps) {
+  const [menu, setMenu] = useState<StripMenu | null>(null);
 
   useEffect(() => {
     if (!menu) return;
@@ -34,53 +38,106 @@ function FormationStrip({ show, selectedFormId, onSelect, onAppend, onInsert, on
     };
   }, [menu]);
 
-  const menuFormation = menu ? show.formations[menu.index] : null;
-  
+  // Derived from the menu state, so they can never be stale
+  const cardFormation = menu?.kind === "card" ? show.formations[menu.index] : undefined;
+  const transitionFormation =
+    menu?.kind === "transition"
+      ? show.formations.find((f) => f.id === menu.formationId)
+      : undefined;
+
   return (
     <div className="strip-row">
       {show.formations.map((f, i) => (
-        <div
-          key={f.id}
-          className={f.id === selectedFormId ? "strip-card selected" : "strip-card"}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            setMenu({ index: i, x: e.clientX, y: e.clientY });
-          }}
-        >
-          <label className="strip-hold">
-            Hold
-            <NumberField
-              key={`h-${f.id}`}
-              value={f.holdSecs}
-              onCommit={(v) => onUpdate(f.id, { holdSecs: v })}
-            />
-            s
-          </label>
+        <Fragment key={f.id}>
+          {i > 0 && (
+            <button
+              className="strip-divider"
+              title={`Transition into ${f.name}: ${f.transitionSecs}s`}
+              aria-label={`Edit transition into ${f.name}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                const rect = e.currentTarget.getBoundingClientRect();
+                setMenu({
+                  kind: "transition",
+                  formationId: f.id,
+                  x: rect.left + rect.width / 2,
+                  y: rect.top,
+                });
+              }}
+            >
+              <span className="strip-divider-label">{f.transitionSecs}s</span>
+            </button>
+          )}
 
-          <button className="strip-select" onClick={() => onSelect(f.id)}>
-            <div className="strip-preview">
-              <StagePreview show={show} formationId={f.id} />
-            </div>
-            <div className="strip-name">{f.name}</div>
-          </button>
-        </div>
+          <div
+            className={f.id === selectedFormId ? "strip-card selected" : "strip-card"}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setMenu({ kind: "card", index: i, x: e.clientX, y: e.clientY });
+            }}
+          >
+            <label className="strip-hold">
+              Hold
+              <NumberField
+                key={`h-${f.id}`}
+                value={f.holdSecs}
+                onCommit={(v) => onUpdate(f.id, { holdSecs: v })}
+              />
+              s
+            </label>
+
+            <button className="strip-select" onClick={() => onSelect(f.id)}>
+              <div className="strip-preview">
+                <StagePreview show={show} formationId={f.id} />
+              </div>
+              <div className="strip-name">{f.name}</div>
+            </button>
+          </div>
+        </Fragment>
       ))}
 
       <button className="strip-card strip-add" onClick={onAppend} aria-label="Add formation">
         +
       </button>
 
-      {menu && menuFormation && (
+      {menu?.kind === "card" && cardFormation && (
         <ContextMenu x={menu.x} y={menu.y}>
-          <button onClick={() => onInsert(menu.index, menuFormation)}>Add formation before</button>
-          <button onClick={() => onInsert(menu.index + 1, menuFormation)}>Add formation after</button>
+          <button onClick={() => onInsert(menu.index, cardFormation)}>Add formation before</button>
+          <button onClick={() => onInsert(menu.index + 1, cardFormation)}>Add formation after</button>
           <button
             className="danger"
             disabled={show.formations.length <= 1}
-            onClick={() => onRemove(menuFormation.id)}
+            onClick={() => onRemove(cardFormation.id)}
           >
             Remove
           </button>
+        </ContextMenu>
+      )}
+
+      {menu?.kind === "transition" && transitionFormation && (
+        <ContextMenu x={menu.x} y={menu.y}>
+          <div
+            className="transition-editor"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") setMenu(null);
+            }}
+          >
+            <label>
+              Transition into {transitionFormation.name}
+              <span className="transition-input">
+                <NumberField
+                  key={`t-${transitionFormation.id}`}
+                  value={transitionFormation.transitionSecs}
+                  autoFocus
+                  onCommit={(v) => {
+                    onUpdate(transitionFormation.id, { transitionSecs: v });
+                  }}
+                />
+                s
+              </span>
+            </label>
+          </div>
         </ContextMenu>
       )}
     </div>

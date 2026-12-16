@@ -336,16 +336,6 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
         <aside className="dancer-panel">
           {/* temporary */}
           <button onClick={addDancer}>Add dancer</button>
-          {selectedFormation && (
-            <label>
-              Transition (s)
-              <NumberField
-                key={`t-${selectedFormation.id}`}
-                value={selectedFormation.transitionSecs}
-                onCommit={(v) => updateFormation(selectedFormation.id, { transitionSecs: v })}
-              />
-            </label>
-          )}
         </aside>
       
         <div className="stage-area" ref={stageRef}>
