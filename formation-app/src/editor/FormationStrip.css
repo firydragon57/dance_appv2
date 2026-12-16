@@ -22,6 +22,7 @@
   background: var(--color-surface);
   border: 2px solid var(--color-border);
   border-radius: 10px;
+  position: relative;
 }
 
 .strip-card.selected {
@@ -68,6 +69,23 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.strip-rename,
+.strip-rename:focus-visible {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  box-sizing: border-box;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--color-red);
+  outline: none;
+  background: var(--color-surface);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .strip-add {

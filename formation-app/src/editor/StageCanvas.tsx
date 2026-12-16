@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Stage, Layer, Rect, Circle, Group, Text } from "react-konva";
-import { computeView, stageToPixels, pixelsToStage, clampToArea, lerpPosition, easeInOut, padArea, allowedArea } from "../model/stage";
+import { computeView, stageToPixels, pixelsToStage, lerpPosition, easeInOut, padArea, allowedArea } from "../model/stage";
 import ContextMenu from "../components/ContextMenu";
 import type { Show, FormationId, DancerId, Position, Dancer } from "../model/types";
 import ColorPicker from "../components/ColorPicker";

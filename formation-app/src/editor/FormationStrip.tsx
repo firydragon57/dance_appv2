@@ -4,6 +4,7 @@ import StagePreview from "../home/StagePreview";
 import NumberField from "../components/NumberField";
 import ContextMenu from "../components/ContextMenu";
 import "./FormationStrip.css";
+import RenameField from "../components/RenameField";
 
 type FormationStripProps = {
   show: Show;
@@ -33,6 +34,7 @@ function FormationStrip({
   show, selectedFormId, onSelect, onAppend, onInsert, onRemove, onUpdate, onMove
 }: FormationStripProps) {
   const [menu, setMenu] = useState<StripMenu | null>(null);
+  const [renamingId, setRenamingId] = useState<FormationId | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -144,6 +146,17 @@ function FormationStrip({
               </div>
               <div className="strip-name">{f.name}</div>
             </button>
+            {renamingId === f.id && (
+                <RenameField
+                  className="strip-rename"
+                  initial={f.name}
+                  onCommit={(name) => {
+                    onUpdate(f.id, { name });
+                    setRenamingId(null);
+                  }}
+                  onCancel={() => setRenamingId(null)}
+                />
+              )}
           </div>
         </Fragment>
       ))}
@@ -156,6 +169,7 @@ function FormationStrip({
 
       {menu?.kind === "card" && cardFormation && (
         <ContextMenu x={menu.x} y={menu.y}>
+          <button onClick={() => setRenamingId(cardFormation.id)}>Rename</button>
           <button onClick={() => onInsert(menu.index, cardFormation)}>Add formation before</button>
           <button onClick={() => onInsert(menu.index + 1, cardFormation)}>Add formation after</button>
           <button
