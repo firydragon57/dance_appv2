@@ -5,13 +5,15 @@ import "./DancerPanel.css";
 type DancerPanelProps = {
   show: Show;
   isOpen: boolean;
+  selectedDancerIds: DancerId[];
+  onSelectDancers: (ids: DancerId[]) => void;
   onToggle: () => void;
   onRename: (id: DancerId, name: string) => void;
   onRemove: (id: DancerId) => void;
   onAdd: () => void;
 };
 
-function DancerPanel({ show, isOpen, onToggle, onRename, onRemove, onAdd }: DancerPanelProps) {
+function DancerPanel({ show, isOpen, selectedDancerIds, onSelectDancers, onToggle, onRename, onRemove, onAdd }: DancerPanelProps) {
   return (
     <aside className={isOpen ? "dancer-panel" : "dancer-panel collapsed"}>
       {isOpen ? (
@@ -25,7 +27,11 @@ function DancerPanel({ show, isOpen, onToggle, onRename, onRemove, onAdd }: Danc
 
           <ul className="dancer-list">
             {show.dancers.map((d) => (
-              <li key={d.id} className="dancer-row">
+              <li
+                key={d.id}
+                className={selectedDancerIds.includes(d.id) ? "dancer-row selected" : "dancer-row"}
+                onClick={() => onSelectDancers([d.id])}
+              >
                 <button
                   className="dancer-swatch"
                   style={{ background: d.color }}
@@ -39,7 +45,10 @@ function DancerPanel({ show, isOpen, onToggle, onRename, onRemove, onAdd }: Danc
                 <button
                   className="dancer-remove"
                   aria-label={`Remove ${d.name}`}
-                  onClick={() => onRemove(d.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemove(d.id);
+                  }}
                 >
                   ×
                 </button>

@@ -39,6 +39,7 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
   const [savedShow, setSavedShow] = useState<Show>(initialShow);
   const [saveFailed, setSaveFailed] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(true);
+  const [selectedDancerIds, setSelectedDancerIds] = useState<DancerId[]>([]);
   const { ref: stageRef, size: stageSize } = useElementSize<HTMLDivElement>();
 
   const isDirty = path !== null && show !== savedShow;
@@ -102,8 +103,8 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
         return { ...f, positions };
       })
     };
-
     commit(newShow, selectedFormId);
+    setSelectedDancerIds((ids) => ids.filter((id) => id !== dancerId));
   }
 
   function renameDancer(id: DancerId, name: string) {
@@ -344,6 +345,8 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
         <DancerPanel
           show={show}
           isOpen={isPanelOpen}
+          selectedDancerIds={selectedDancerIds}
+          onSelectDancers={setSelectedDancerIds}
           onToggle={() => setIsPanelOpen((open) => !open)}
           onRename={renameDancer}
           onRemove={removeDancer}
@@ -358,6 +361,8 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
               width={stageSize.width}
               height={stageSize.height}
               transitionMs={transitionMs}
+              selectedDancerIds={selectedDancerIds}
+              onSelectDancers={setSelectedDancerIds}
               onMoveDancer={moveDancer}
               onRemoveDancer={removeDancer}
             />

@@ -9,6 +9,8 @@ type StageCanvasProps = {
   formationId: FormationId;
   width: number; // canvas size in pixels
   height: number;
+  selectedDancerIds: DancerId[];
+  onSelectDancers: (ids: DancerId[]) => void;
   onMoveDancer: (dancerId: DancerId, pos: Position) => void;
   onRemoveDancer: (dancerId: DancerId) => void;
   transitionMs: number;
@@ -31,7 +33,7 @@ const LABEL_WIDTH_PX = 80;
 const LABEL_FONT_SIZE_PX = 13;
 const VIEW_PADDING_FT = 1;
 
-function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveDancer, transitionMs }: StageCanvasProps) {
+function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancer, onRemoveDancer, transitionMs }: StageCanvasProps) {
   
   const area = allowedArea(show.stageWidth, show.stageDepth);
   const view = computeView(padArea(area, VIEW_PADDING_FT), width, height);
@@ -102,7 +104,14 @@ function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveD
 
   return (
     <>
-      <Stage width={width} height={height}>
+      <Stage
+        width={width}
+        height={height}
+        onClick={(e) => {
+          if (e.evt.button !== 0) return; // left button only
+          onSelectDancers([]);
+        }}
+      >
         <Layer>
           <Rect
             x={wingCorner.x}
@@ -129,6 +138,12 @@ function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveD
                 x={posPixels.x}
                 y={posPixels.y}
                 draggable={menu === null && anim === null}
+                onClick={(e) => {
+                  if (e.evt.button !== 0) return;
+                  e.cancelBubble = true;
+                  onSelectDancers([dancer.id]);
+                }}
+                onDragStart={() => onSelectDancers([dancer.id])}
                 onDragEnd={(e) => {
                   const newPosPx = { x: e.target.x(), y: e.target.y() };
                   const newPosFt = pixelsToStage(newPosPx, view);
@@ -141,6 +156,7 @@ function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveD
                 }}
                 onContextMenu={(e) => {
                   e.evt.preventDefault();
+                  onSelectDancers([dancer.id]);
                   setMenu({ dancerId: dancer.id, x: e.evt.clientX, y: e.evt.clientY });
                 }}
               >
@@ -149,6 +165,8 @@ function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveD
                   y={0}
                   radius={radiusPx}
                   fill={dancer.color}
+                  stroke={selectedDancerIds.includes(dancer.id) ? "#ffffff" : undefined}
+                  strokeWidth={3}
                 />
                 <Text
                   text={dancer.name}
