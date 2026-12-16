@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState, useRef } from "react";
 import type { Show, Formation, FormationId } from "../model/types";
 import StagePreview from "../home/StagePreview";
 import NumberField from "../components/NumberField";
@@ -13,16 +13,42 @@ type FormationStripProps = {
   onInsert: (index: number, source: Formation) => void;
   onRemove: (id: FormationId) => void;
   onUpdate: (id: FormationId, changes: Partial<Omit<Formation, "id">>) => void;
+  onMove: (from: number, to: number) => void;
 };
 
 type StripMenu =
   | { kind: "card"; index: number; x: number; y: number }
   | { kind: "transition"; formationId: FormationId; x: number; y: number };
 
+type DragState = {
+  from: number;        // index of the card being dragged
+  startX: number;      // pointer x when the press began
+  active: boolean;     // false until the pointer moves past the threshold
+  slot: number;        // drop position: 0 = before the first card, n = after the last
+};
+
+const DRAG_THRESHOLD_PX = 5;
+
 function FormationStrip({
-  show, selectedFormId, onSelect, onAppend, onInsert, onRemove, onUpdate,
+  show, selectedFormId, onSelect, onAppend, onInsert, onRemove, onUpdate, onMove
 }: FormationStripProps) {
   const [menu, setMenu] = useState<StripMenu | null>(null);
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  function slotAt(clientX: number): number {
+    let slot = 0;
+    cardRefs.current.forEach((el, i) => {
+      if (!el || i >= show.formations.length) return;
+      const rect = el.getBoundingClientRect();
+      if (clientX > rect.left + rect.width / 2) slot = i + 1;
+    });
+    return slot;
+  }
+
+  function slotToIndex(from: number, slot: number): number {
+    return slot > from ? slot - 1 : slot;
+  }
 
   useEffect(() => {
     if (!menu) return;
@@ -49,6 +75,7 @@ function FormationStrip({
     <div className="strip-row">
       {show.formations.map((f, i) => (
         <Fragment key={f.id}>
+          {drag?.active && drag.slot === i && <div className="drop-indicator" />}
           {i > 0 && (
             <button
               className="strip-divider"
@@ -70,7 +97,12 @@ function FormationStrip({
           )}
 
           <div
-            className={f.id === selectedFormId ? "strip-card selected" : "strip-card"}
+            ref={(el) => { cardRefs.current[i] = el; }}
+            className={[
+              "strip-card",
+              f.id === selectedFormId ? "selected" : "",
+              drag?.active && drag.from === i ? "dragging" : "",
+            ].join(" ")}
             onContextMenu={(e) => {
               e.preventDefault();
               setMenu({ kind: "card", index: i, x: e.clientX, y: e.clientY });
@@ -86,7 +118,27 @@ function FormationStrip({
               s
             </label>
 
-            <button className="strip-select" onClick={() => onSelect(f.id)}>
+            <button
+              className="strip-select" onClick={() => onSelect(f.id)}
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setDrag({ from: i, startX: e.clientX, active: false, slot: i });
+              }}
+              onPointerMove={(e) => {
+                if (!drag || drag.from !== i) return;
+                const moved = Math.abs(e.clientX - drag.startX) > DRAG_THRESHOLD_PX;
+                if (!drag.active && !moved) return;
+                setDrag({ ...drag, active: true, slot: slotAt(e.clientX) });
+              }}
+              onPointerUp={() => {
+                if (drag?.active) {
+                  onMove(drag.from, slotToIndex(drag.from, drag.slot));
+                }
+                setDrag(null);
+              }}
+              onPointerCancel={() => setDrag(null)}
+            >
               <div className="strip-preview">
                 <StagePreview show={show} formationId={f.id} />
               </div>
@@ -95,6 +147,8 @@ function FormationStrip({
           </div>
         </Fragment>
       ))}
+
+      {drag?.active && drag.slot === show.formations.length && <div className="drop-indicator" />}
 
       <button className="strip-card strip-add" onClick={onAppend} aria-label="Add formation">
         +

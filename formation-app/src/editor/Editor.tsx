@@ -8,6 +8,7 @@ import { useElementSize } from "../hooks/useElementSize";
 import "./Editor.css";
 import FormationStrip from "./FormationStrip";
 import DancerPanel from "./DancerPanel";
+import { moveItem } from "../model/array";
 
 const ARROW_TRANSITION_MS = 300;
 const AUTOSAVE_DELAY_MS = 1000;
@@ -143,6 +144,12 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
     const newShow = { ...show, formations: newFormations, nextFormationId: show.nextFormationId + 1 };
   
     commit(newShow, copy.id);
+  }
+
+  function moveFormation(from: number, to: number) {
+    if (from === to) return;
+    const newShow = { ...show, formations: moveItem(show.formations, from, to) };
+    commit(newShow, selectedFormId);
   }
   
   function appendFormation() {
@@ -380,6 +387,7 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
           onInsert={insertFormation}
           onRemove={removeFormation}
           onUpdate={updateFormation}
+          onMove={moveFormation}
         />
       </div>
     </div>
