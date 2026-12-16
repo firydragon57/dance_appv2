@@ -1,5 +1,6 @@
 import type { Show, DancerId, Dancer } from "../model/types";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { toggleInSelection, rangeSelection } from "../model/selection";
 import EditableText from "../components/EditableText";
 import ContextMenu from "../components/ContextMenu";
 import ColorPicker from "../components/ColorPicker";
@@ -20,6 +21,8 @@ type PickerState = { dancerId: DancerId; x: number; y: number };
 
 function DancerPanel({ show, isOpen, selectedDancerIds, onSelectDancers, onToggle, onUpdate, onRemove, onAdd }: DancerPanelProps) {
   const [picker, setPicker] = useState<PickerState | null>(null);
+  
+  const anchorRef = useRef<DancerId | null>(null);
 
   useEffect(() => {
     if (!picker) return;
@@ -53,7 +56,16 @@ function DancerPanel({ show, isOpen, selectedDancerIds, onSelectDancers, onToggl
               <li
                 key={d.id}
                 className={selectedDancerIds.includes(d.id) ? "dancer-row selected" : "dancer-row"}
-                onClick={() => onSelectDancers([d.id])}
+                onClick={(e) => {
+                  if (e.shiftKey && anchorRef.current !== null) {
+                    onSelectDancers(
+                      rangeSelection(show.dancers.map((x) => x.id), anchorRef.current, d.id)
+                    );
+                    return;
+                  }
+                  anchorRef.current = d.id;
+                  onSelectDancers(e.metaKey ? toggleInSelection(selectedDancerIds, d.id) : [d.id]);
+                }}
               >
                 <button
                   className="dancer-swatch"

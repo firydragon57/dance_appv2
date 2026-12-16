@@ -5,6 +5,7 @@ import ContextMenu from "../components/ContextMenu";
 import type { Show, FormationId, DancerId, Position, Dancer } from "../model/types";
 import ColorPicker from "../components/ColorPicker";
 import RenameField from "../components/RenameField";
+import { toggleInSelection } from "../model/selection";
 
 type StageCanvasProps = {
   show: Show;
@@ -31,6 +32,18 @@ type AnimState = {
   t: number;
 };
 
+type BoxState = {
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  active: boolean;
+  base: DancerId[];   // selection when the box started (used when adding)
+  additive: boolean;
+};
+
+const BOX_THRESHOLD_PX = 4;
+
 const DANCER_RADIUS_FT = 0.75;
 const LABEL_GAP_PX = 5;
 const LABEL_WIDTH_PX = 80;
@@ -49,6 +62,8 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
   const [menu, setMenu] = useState<ContextMenuState | null>(null);
   const [anim, setAnim] = useState<AnimState | null>(null);
   const [renamingId, setRenamingId] = useState<DancerId | null>(null);
+  const [box, setBox] = useState<BoxState | null>(null);
+  const suppressClickRef = useRef(false);
   const displayedRef = useRef<Record<DancerId, Position>>({});
 
   const displayed: Record<DancerId, Position> = {};
@@ -112,13 +127,64 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
   const renamingFt = renamingId !== null ? displayed[renamingId] : undefined;
   const renamingPos = renamingFt ? stageToPixels(renamingFt, view) : undefined;
 
+  function dancersInBox(b: BoxState): DancerId[] {
+    const left = Math.min(b.startX, b.x);
+    const right = Math.max(b.startX, b.x);
+    const top = Math.min(b.startY, b.y);
+    const bottom = Math.max(b.startY, b.y);
+  
+    return show.dancers
+      .filter((d) => {
+        const ft = displayed[d.id];
+        if (!ft) return false;
+        const p = stageToPixels(ft, view);
+        return p.x >= left && p.x <= right && p.y >= top && p.y <= bottom;
+      })
+      .map((d) => d.id);
+  }
+
   return (
     <div className="stage-canvas" style={{ width, height }}>
       <Stage
         width={width}
         height={height}
+        onMouseDown={(e) => {
+          if (e.evt.button !== 0) return;
+          const pos = e.target.getStage()?.getPointerPosition();
+          if (!pos) return;
+          setBox({
+            startX: pos.x, startY: pos.y, x: pos.x, y: pos.y,
+            active: false,
+            base: selectedDancerIds,
+            additive: e.evt.metaKey || e.evt.shiftKey,
+          });
+        }}
+        onMouseMove={(e) => {
+          if (!box) return;
+          const pos = e.target.getStage()?.getPointerPosition();
+          if (!pos) return;
+          const far =
+            Math.abs(pos.x - box.startX) > BOX_THRESHOLD_PX ||
+            Math.abs(pos.y - box.startY) > BOX_THRESHOLD_PX;
+          if (!box.active && !far) return;
+      
+          const next = { ...box, x: pos.x, y: pos.y, active: true };
+          setBox(next);
+          const inside = dancersInBox(next);
+          onSelectDancers(next.additive ? [...new Set([...next.base, ...inside])] : inside);
+        }}
+        onMouseUp={() => {
+          if (box?.active) suppressClickRef.current = true;
+          setBox(null);
+        }}
+        onMouseLeave={() => setBox(null)}
         onClick={(e) => {
-          if (e.evt.button !== 0) return; // left button only
+          if (suppressClickRef.current) {
+            suppressClickRef.current = false;
+            return;
+          }
+          if (e.evt.button !== 0) return;
+          if (e.evt.metaKey || e.evt.shiftKey) return;
           onSelectDancers([]);
         }}
       >
@@ -151,9 +217,12 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
                 onClick={(e) => {
                   if (e.evt.button !== 0) return;
                   e.cancelBubble = true;
-                  onSelectDancers([dancer.id]);
+                  const additive = e.evt.metaKey || e.evt.shiftKey;
+                  onSelectDancers(additive ? toggleInSelection(selectedDancerIds, dancer.id) : [dancer.id]);
                 }}
-                onDragStart={() => onSelectDancers([dancer.id])}
+                onDragStart={() => {
+                  if (!selectedDancerIds.includes(dancer.id)) onSelectDancers([dancer.id]);
+                }}
                 onDragEnd={(e) => {
                   const newPosPx = { x: e.target.x(), y: e.target.y() };
                   const newPosFt = pixelsToStage(newPosPx, view);
@@ -166,8 +235,11 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
                 }}
                 onContextMenu={(e) => {
                   e.evt.preventDefault();
-                  onSelectDancers([dancer.id]);
+                  if (!selectedDancerIds.includes(dancer.id)) onSelectDancers([dancer.id]);
                   setMenu({ dancerId: dancer.id, x: e.evt.clientX, y: e.evt.clientY, mode: "actions" });
+                }}
+                onMouseDown={(e) => {
+                  e.cancelBubble = true;
                 }}
               >
                 <Circle
@@ -192,6 +264,20 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
             );
           })}
         </Layer>
+        {box?.active && (
+          <Layer listening={false}>
+            <Rect
+              x={Math.min(box.startX, box.x)}
+              y={Math.min(box.startY, box.y)}
+              width={Math.abs(box.x - box.startX)}
+              height={Math.abs(box.y - box.startY)}
+              fill="rgba(200, 16, 46, 0.12)"
+              stroke="#c8102e"
+              strokeWidth={1}
+              dash={[4, 3]}
+            />
+          </Layer>
+        )}
       </Stage>
       {renamingDancer && renamingPos && (
         <RenameField
