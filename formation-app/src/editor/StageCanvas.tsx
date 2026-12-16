@@ -14,7 +14,7 @@ type StageCanvasProps = {
   height: number;
   selectedDancerIds: DancerId[];
   onSelectDancers: (ids: DancerId[]) => void;
-  onMoveDancer: (dancerId: DancerId, pos: Position) => void;
+  onMoveDancers: (moves: Record<DancerId, Position>) => void;
   onRemoveDancer: (dancerId: DancerId) => void;
   onUpdateDancer: (id: DancerId, changes: Partial<Omit<Dancer, "id">>) => void;
   transitionMs: number;
@@ -42,6 +42,16 @@ type BoxState = {
   additive: boolean;
 };
 
+type GroupDrag = {
+  ids: DancerId[];                     // who's moving
+  leaderId: DancerId;                  // the dancer actually being dragged
+  start: Record<DancerId, Position>;   // positions when the drag began (feet)
+  dx: number;                          // current offset (feet)
+  dy: number;
+  minDx: number; maxDx: number;        // how far the group may move
+  minDy: number; maxDy: number;
+};
+
 const BOX_THRESHOLD_PX = 4;
 
 const DANCER_RADIUS_FT = 0.75;
@@ -50,7 +60,7 @@ const LABEL_WIDTH_PX = 80;
 const LABEL_FONT_SIZE_PX = 13;
 const VIEW_PADDING_FT = 1;
 
-function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancer, onRemoveDancer, onUpdateDancer, transitionMs }: StageCanvasProps) {
+function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancers, onRemoveDancer, onUpdateDancer, transitionMs }: StageCanvasProps) {
   
   const area = allowedArea(show.stageWidth, show.stageDepth);
   const view = computeView(padArea(area, VIEW_PADDING_FT), width, height);
@@ -63,6 +73,7 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
   const [anim, setAnim] = useState<AnimState | null>(null);
   const [renamingId, setRenamingId] = useState<DancerId | null>(null);
   const [box, setBox] = useState<BoxState | null>(null);
+  const [groupDrag, setGroupDrag] = useState<GroupDrag | null>(null);
   const suppressClickRef = useRef(false);
   const displayedRef = useRef<Record<DancerId, Position>>({});
 
@@ -143,6 +154,31 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
       .map((d) => d.id);
   }
 
+  function beginDrag(leaderId: DancerId) {
+    const ids = selectedDancerIds.includes(leaderId) ? selectedDancerIds : [leaderId];
+    if (!selectedDancerIds.includes(leaderId)) onSelectDancers([leaderId]);
+  
+    const start: Record<DancerId, Position> = {};
+    for (const id of ids) {
+      const p = displayed[id];
+      if (p) start[id] = p;
+    }
+    const xs = Object.values(start).map((p) => p.x);
+    const ys = Object.values(start).map((p) => p.y);
+  
+    setGroupDrag({
+      ids: Object.keys(start).map(Number),
+      leaderId,
+      start,
+      dx: 0,
+      dy: 0,
+      minDx: area.minX - Math.min(...xs),
+      maxDx: area.maxX - Math.max(...xs),
+      minDy: area.minY - Math.min(...ys),
+      maxDy: area.maxY - Math.max(...ys),
+    });
+  }
+
   return (
     <div className="stage-canvas" style={{ width, height }}>
       <Stage
@@ -205,8 +241,12 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
             stroke="#888"
           />
           {currForm && show.dancers.map(dancer => {
-            const pos = displayed[dancer.id];
-            if (pos === undefined) return null;
+            const base = displayed[dancer.id];
+            if (base === undefined) return null;
+            const dragging = groupDrag?.ids.includes(dancer.id) ? groupDrag : null;
+            const pos = dragging
+              ? { x: dragging.start[dancer.id].x + dragging.dx, y: dragging.start[dancer.id].y + dragging.dy }
+              : base;
             const posPixels = stageToPixels(pos, view);
             return (
               <Group
@@ -220,18 +260,30 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
                   const additive = e.evt.metaKey || e.evt.shiftKey;
                   onSelectDancers(additive ? toggleInSelection(selectedDancerIds, dancer.id) : [dancer.id]);
                 }}
-                onDragStart={() => {
-                  if (!selectedDancerIds.includes(dancer.id)) onSelectDancers([dancer.id]);
-                }}
-                onDragEnd={(e) => {
-                  const newPosPx = { x: e.target.x(), y: e.target.y() };
-                  const newPosFt = pixelsToStage(newPosPx, view);
-                  onMoveDancer(dancer.id, newPosFt);
+                onDragStart={() => beginDrag(dancer.id)}
+                onDragEnd={() => {
+                  if (!groupDrag) return;
+                  const moves: Record<DancerId, Position> = {};
+                  for (const id of groupDrag.ids) {
+                    const s = groupDrag.start[id];
+                    moves[id] = { x: s.x + groupDrag.dx, y: s.y + groupDrag.dy };
+                  }
+                  onMoveDancers(moves);
+                  setGroupDrag(null);
                 }}
                 dragBoundFunc={(posPx) => {
-                  const posFt = pixelsToStage(posPx, view);
-                  const newPosFt = clampToArea(posFt, area);
-                  return stageToPixels(newPosFt, view);
+                  if (!groupDrag || groupDrag.leaderId !== dancer.id) return posPx;
+                  const ft = pixelsToStage(posPx, view);
+                  const s = groupDrag.start[dancer.id];
+                  const dx = Math.min(Math.max(ft.x - s.x, groupDrag.minDx), groupDrag.maxDx);
+                  const dy = Math.min(Math.max(ft.y - s.y, groupDrag.minDy), groupDrag.maxDy);
+                  return stageToPixels({ x: s.x + dx, y: s.y + dy }, view);
+                }}
+                onDragMove={(e) => {
+                  if (!groupDrag) return;
+                  const ft = pixelsToStage({ x: e.target.x(), y: e.target.y() }, view);
+                  const s = groupDrag.start[groupDrag.leaderId];
+                  setGroupDrag({ ...groupDrag, dx: ft.x - s.x, dy: ft.y - s.y });
                 }}
                 onContextMenu={(e) => {
                   e.evt.preventDefault();

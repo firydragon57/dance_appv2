@@ -116,13 +116,12 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
     setSelectedDancerIds((ids) => ids.filter((id) => id !== dancerId));
   }
 
-  function moveDancer(dancerId: DancerId, pos: Position) {
+  function moveDancers(moves: Record<DancerId, Position>) {
     const newShow = {
       ...show,
-      formations: show.formations.map(f => f.id === selectedFormId ? {
-        ...f,
-        positions: { ...f.positions, [dancerId]: pos },
-      } : f),
+      formations: show.formations.map((f) =>
+        f.id === selectedFormId ? { ...f, positions: { ...f.positions, ...moves } } : f
+      ),
     };
     commit(newShow, selectedFormId);
   }
@@ -370,7 +369,7 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
               transitionMs={transitionMs}
               selectedDancerIds={selectedDancerIds}
               onSelectDancers={setSelectedDancerIds}
-              onMoveDancer={moveDancer}
+              onMoveDancers={moveDancers}
               onRemoveDancer={removeDancer}
               onUpdateDancer={updateDancer}
             />
