@@ -3,11 +3,11 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Show, Formation, FormationId, DancerId, Position } from "./types";
 import StageCanvas from "./StageCanvas";
 import { wingSlotPosition } from "./stage";
-import NumberField from "./NumberField";
 import { DEFAULT_DANCER_COLOR, DEFAULT_DANCER_NAME, DEFAULT_HOLD_SECS, DEFAULT_TRANSITION_SECS } from "./defaults";
 import { useElementSize } from "./useElementSize";
 import "./Editor.css";
 import FormationStrip from "./FormationStrip";
+import DancerPanel from "./DancerPanel";
 
 const ARROW_TRANSITION_MS = 300;
 const AUTOSAVE_DELAY_MS = 1000;
@@ -38,13 +38,13 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [savedShow, setSavedShow] = useState<Show>(initialShow);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [isPanelOpen, setIsPanelOpen] = useState(true);
   const { ref: stageRef, size: stageSize } = useElementSize<HTMLDivElement>();
 
   const isDirty = path !== null && show !== savedShow;
   const saveLabel = saveFailed ? "Couldn't save" : isDirty ? "Saving..." : "Saved";
 
   const currentIndex = show ? show.formations.findIndex(form => form.id === selectedFormId) : -1;
-  const selectedFormation = show && currentIndex !== -1 ? show.formations[currentIndex] : null;
 
   function selectFormation(id: FormationId | null, ms = 0) {
     setIsPlaying(false);
@@ -103,6 +103,14 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
       })
     };
 
+    commit(newShow, selectedFormId);
+  }
+
+  function renameDancer(id: DancerId, name: string) {
+    const newShow = {
+      ...show,
+      dancers: show.dancers.map((d) => (d.id === id ? { ...d, name } : d))
+    };
     commit(newShow, selectedFormId);
   }
 
@@ -333,10 +341,14 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
       </header>
   
       <div className="editor-body">
-        <aside className="dancer-panel">
-          {/* temporary */}
-          <button onClick={addDancer}>Add dancer</button>
-        </aside>
+        <DancerPanel
+          show={show}
+          isOpen={isPanelOpen}
+          onToggle={() => setIsPanelOpen((open) => !open)}
+          onRename={renameDancer}
+          onRemove={removeDancer}
+          onAdd={addDancer}
+        />
       
         <div className="stage-area" ref={stageRef}>
           {selectedFormId !== null && stageSize.width > 0 && stageSize.height > 0 && (

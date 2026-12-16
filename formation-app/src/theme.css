@@ -7,6 +7,7 @@
   --color-border: #474747;
   --color-white: #ffffff;
   --color-text-muted: #a3a3a3;
+  --color-bg-sunken: #181818;
 
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   font-size: 16px;
@@ -100,4 +101,22 @@ button:focus-visible {
 
 .button-primary:hover:not(:disabled) {
   background: var(--color-red-dark);
+}
+
+.editable-text {
+  cursor: text;
+}
+
+.editable-text-input,
+.editable-text-input:focus-visible {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  outline: none;
+  border-bottom: 1px solid var(--color-red);   /* the only sign it's being edited */
 }

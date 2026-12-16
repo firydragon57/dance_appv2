@@ -15,8 +15,16 @@
 .dancer-panel {
   flex-shrink: 0;
   width: 220px;
-  overflow-y: auto;
+  overflow: hidden;
   border-right: 1px solid var(--color-border);
+  background: var(--color-bg-sunken);
+  transition: width 0.2s ease;
+}
+
+.dancer-panel.collapsed {
+  width: 56px;
+  align-items: center;
+  padding-top: 12px;
 }
 
 .stage-area {
@@ -26,6 +34,7 @@
   padding: 16px;
   box-sizing: border-box;
   overflow: hidden;
+  position: relative;
 }
 
 .formation-strip {
