@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Stage, Layer, Rect, Circle, Group, Text } from "react-konva";
 import { computeView, stageToPixels, pixelsToStage, clampToArea, lerpPosition, easeInOut, padArea, allowedArea } from "../model/stage";
 import ContextMenu from "../components/ContextMenu";
-import type { Show, FormationId, DancerId, Position } from "../model/types";
+import type { Show, FormationId, DancerId, Position, Dancer } from "../model/types";
+import ColorPicker from "../components/ColorPicker";
+import RenameField from "../components/RenameField";
 
 type StageCanvasProps = {
   show: Show;
@@ -13,6 +15,7 @@ type StageCanvasProps = {
   onSelectDancers: (ids: DancerId[]) => void;
   onMoveDancer: (dancerId: DancerId, pos: Position) => void;
   onRemoveDancer: (dancerId: DancerId) => void;
+  onUpdateDancer: (id: DancerId, changes: Partial<Omit<Dancer, "id">>) => void;
   transitionMs: number;
 }
 
@@ -20,6 +23,7 @@ type ContextMenuState = {
   dancerId: DancerId;
   x: number;
   y: number;
+  mode: "actions" | "color";
 }
 
 type AnimState = {
@@ -33,7 +37,7 @@ const LABEL_WIDTH_PX = 80;
 const LABEL_FONT_SIZE_PX = 13;
 const VIEW_PADDING_FT = 1;
 
-function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancer, onRemoveDancer, transitionMs }: StageCanvasProps) {
+function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancer, onRemoveDancer, onUpdateDancer, transitionMs }: StageCanvasProps) {
   
   const area = allowedArea(show.stageWidth, show.stageDepth);
   const view = computeView(padArea(area, VIEW_PADDING_FT), width, height);
@@ -44,6 +48,7 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
 
   const [menu, setMenu] = useState<ContextMenuState | null>(null);
   const [anim, setAnim] = useState<AnimState | null>(null);
+  const [renamingId, setRenamingId] = useState<DancerId | null>(null);
   const displayedRef = useRef<Record<DancerId, Position>>({});
 
   const displayed: Record<DancerId, Position> = {};
@@ -102,8 +107,13 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
     displayedRef.current = displayed;
   });
 
+  const menuDancer = menu ? show.dancers.find((d) => d.id === menu.dancerId) : undefined;
+  const renamingDancer = renamingId !== null ? show.dancers.find((d) => d.id === renamingId) : undefined;
+  const renamingFt = renamingId !== null ? displayed[renamingId] : undefined;
+  const renamingPos = renamingFt ? stageToPixels(renamingFt, view) : undefined;
+
   return (
-    <>
+    <div className="stage-canvas" style={{ width, height }}>
       <Stage
         width={width}
         height={height}
@@ -157,7 +167,7 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
                 onContextMenu={(e) => {
                   e.evt.preventDefault();
                   onSelectDancers([dancer.id]);
-                  setMenu({ dancerId: dancer.id, x: e.evt.clientX, y: e.evt.clientY });
+                  setMenu({ dancerId: dancer.id, x: e.evt.clientX, y: e.evt.clientY, mode: "actions" });
                 }}
               >
                 <Circle
@@ -176,26 +186,72 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
                   align="center"
                   fontSize={LABEL_FONT_SIZE_PX}
                   fill="#f6f6f6"
+                  visible={renamingId !== dancer.id}
                 />
               </Group>
             );
           })}
         </Layer>
       </Stage>
-      {menu && (
+      {renamingDancer && renamingPos && (
+        <RenameField
+          className="stage-rename"
+          initial={renamingDancer.name}
+          style={{
+            left: renamingPos.x - LABEL_WIDTH_PX / 2,
+            top: renamingPos.y + radiusPx + LABEL_GAP_PX,
+            width: LABEL_WIDTH_PX,
+            fontSize: LABEL_FONT_SIZE_PX,
+          }}
+          onCommit={(name) => {
+            onUpdateDancer(renamingDancer.id, { name });
+            setRenamingId(null);
+          }}
+          onCancel={() => setRenamingId(null)}
+        />
+      )}
+      {menu && menuDancer && (
         <ContextMenu x={menu.x} y={menu.y}>
-          <button
-            className="danger"
-            onClick={() => {
-              onRemoveDancer(menu.dancerId);
-              setMenu(null);
-            }}
-          >
-            Delete
-          </button>
+          {menu.mode === "actions" ? (
+            <>
+              <button
+                onClick={() => {
+                  setRenamingId(menu.dancerId);
+                  setMenu(null);
+                }}
+              >
+                Rename
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMenu({ ...menu, mode: "color" });
+                }}
+              >
+                Change color
+              </button>
+              <button
+                className="danger"
+                onClick={() => {
+                  onRemoveDancer(menu.dancerId);
+                  setMenu(null);
+                }}
+              >
+                Delete
+              </button>
+            </>
+          ) : (
+            <ColorPicker
+              current={menuDancer.color}
+              onPick={(color) => {
+                onUpdateDancer(menu.dancerId, { color });
+                setMenu(null);
+              }}
+            />
+          )}
         </ContextMenu>
       )}
-    </>
+    </div>
   );
 }
 

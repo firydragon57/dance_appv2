@@ -1,9 +1,11 @@
 import { useState, useRef } from "react";
 
-function RenameField({ initial, onCommit, onCancel }: {
+function RenameField({ initial, onCommit, onCancel, className, style  }: {
   initial: string;
   onCommit: (name: string) => void;
   onCancel: () => void;
+  className?: string;
+  style?: React.CSSProperties;
 }) {
   const [draft, setDraft] = useState(initial);
   const cancelledRef = useRef(false);
@@ -17,7 +19,8 @@ function RenameField({ initial, onCommit, onCancel }: {
 
   return (
     <input
-      className="card-rename"
+      className={className ?? "card-rename"}
+      style={style}
       value={draft}
       autoFocus
       onFocus={(e) => e.currentTarget.select()}

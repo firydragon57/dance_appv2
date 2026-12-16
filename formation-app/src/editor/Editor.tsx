@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Show, Formation, FormationId, DancerId, Position } from "../model/types";
+import type { Show, Formation, FormationId, DancerId, Position, Dancer } from "../model/types";
 import StageCanvas from "./StageCanvas";
 import { wingSlotPosition } from "../model/stage";
 import { DEFAULT_DANCER_COLOR, DEFAULT_DANCER_NAME, DEFAULT_HOLD_SECS, DEFAULT_TRANSITION_SECS } from "../model/defaults";
@@ -365,6 +365,7 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
               onSelectDancers={setSelectedDancerIds}
               onMoveDancer={moveDancer}
               onRemoveDancer={removeDancer}
+              onUpdateDancer={updateDancer}
             />
           )}
         </div>
