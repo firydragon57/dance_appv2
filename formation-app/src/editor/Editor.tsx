@@ -286,6 +286,12 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
         return;
       }
 
+      if (event.metaKey && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        setSelectedDancerIds(show.dancers.map((d) => d.id));
+        return;
+      }
+
       switch (event.key) {
         case 'ArrowLeft':
           event.preventDefault();
