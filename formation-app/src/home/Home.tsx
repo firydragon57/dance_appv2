@@ -1,12 +1,12 @@
-import type { OpenDoc, ShowEntry, Show } from "./types";
+import type { OpenDoc, ShowEntry, Show } from "../model/types";
 import { open, confirm } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import StagePreview from "./StagePreview";
 import NewShowForm, { type NewShowValues } from "./NewShowForm";
 import "./Home.css";
-import { createShow, untitledName } from "./newShow";
-import RenameField from "./RenameField";
+import { createShow, untitledName } from "../model/newShow";
+import RenameField from "../components/RenameField";
 
 const APP_NAME = "Nakhraas Forms";
 const APP_VERSION = "0.1";

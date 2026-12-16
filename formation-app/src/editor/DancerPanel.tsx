@@ -1,5 +1,5 @@
-import type { Show, DancerId } from "./types";
-import EditableText from "./EditableText";
+import type { Show, DancerId } from "../model/types";
+import EditableText from "../components/EditableText";
 import "./DancerPanel.css";
 
 type DancerPanelProps = {

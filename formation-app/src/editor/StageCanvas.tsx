@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Stage, Layer, Rect, Circle, Group, Text } from "react-konva";
-import { computeView, stageToPixels, pixelsToStage, clampToArea, lerpPosition, easeInOut, padArea, allowedArea } from "./stage";
-import ContextMenu from "./ContextMenu";
-import type { Show, FormationId, DancerId, Position } from "./types";
+import { computeView, stageToPixels, pixelsToStage, clampToArea, lerpPosition, easeInOut, padArea, allowedArea } from "../model/stage";
+import ContextMenu from "../components/ContextMenu";
+import type { Show, FormationId, DancerId, Position } from "../model/types";
 
 type StageCanvasProps = {
   show: Show;

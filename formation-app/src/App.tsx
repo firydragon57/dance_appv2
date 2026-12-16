@@ -1,8 +1,8 @@
 import { useState } from "react";
-import type { OpenDoc } from "./types";
-import Home from "./Home";
-import Editor from "./Editor";
-import "./theme.css";
+import type { OpenDoc } from "./model/types";
+import Home from "./home/Home";
+import Editor from "./editor/Editor";
+import "./styles/theme.css";
 
 function App() {
   const [openDoc, setOpenDoc] = useState<OpenDoc | null>(null);

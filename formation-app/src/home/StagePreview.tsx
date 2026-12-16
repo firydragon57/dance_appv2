@@ -1,7 +1,7 @@
 import { Stage, Layer, Circle } from "react-konva";
-import { useElementSize } from "./useElementSize";
-import { computeView, stageToPixels } from "./stage";
-import type { FormationId, Show } from "./types";
+import { useElementSize } from "../hooks/useElementSize";
+import { computeView, stageToPixels } from "../model/stage";
+import type { FormationId, Show } from "../model/types";
 
 const PREVIEW_DANCER_RADIUS_FT = 0.75;
 

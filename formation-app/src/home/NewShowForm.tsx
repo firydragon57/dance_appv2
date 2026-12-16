@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { DEFAULT_STAGE_WIDTH_FT, DEFAULT_STAGE_DEPTH_FT } from "./defaults";
+import { DEFAULT_STAGE_WIDTH_FT, DEFAULT_STAGE_DEPTH_FT } from "../model/defaults";
 
 export type NewShowValues = {
   name: string;

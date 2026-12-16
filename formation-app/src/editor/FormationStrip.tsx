@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useState } from "react";
-import type { Show, Formation, FormationId } from "./types";
-import StagePreview from "./StagePreview";
-import NumberField from "./NumberField";
-import ContextMenu from "./ContextMenu";
+import type { Show, Formation, FormationId } from "../model/types";
+import StagePreview from "../home/StagePreview";
+import NumberField from "../components/NumberField";
+import ContextMenu from "../components/ContextMenu";
 import "./FormationStrip.css";
 
 type FormationStripProps = {

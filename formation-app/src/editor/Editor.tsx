@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Show, Formation, FormationId, DancerId, Position } from "./types";
+import type { Show, Formation, FormationId, DancerId, Position } from "../model/types";
 import StageCanvas from "./StageCanvas";
-import { wingSlotPosition } from "./stage";
-import { DEFAULT_DANCER_COLOR, DEFAULT_DANCER_NAME, DEFAULT_HOLD_SECS, DEFAULT_TRANSITION_SECS } from "./defaults";
-import { useElementSize } from "./useElementSize";
+import { wingSlotPosition } from "../model/stage";
+import { DEFAULT_DANCER_COLOR, DEFAULT_DANCER_NAME, DEFAULT_HOLD_SECS, DEFAULT_TRANSITION_SECS } from "../model/defaults";
+import { useElementSize } from "../hooks/useElementSize";
 import "./Editor.css";
 import FormationStrip from "./FormationStrip";
 import DancerPanel from "./DancerPanel";
