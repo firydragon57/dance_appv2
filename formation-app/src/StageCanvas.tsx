@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Stage, Layer, Rect, Circle, Group, Text } from "react-konva";
 import { computeView, stageToPixels, pixelsToStage, clampToArea, lerpPosition, easeInOut, padArea, allowedArea } from "./stage";
+import ContextMenu from "./ContextMenu";
 import type { Show, FormationId, DancerId, Position } from "./types";
 
 type StageCanvasProps = {
@@ -164,14 +165,17 @@ function StageCanvas({ show, formationId, width, height, onMoveDancer, onRemoveD
         </Layer>
       </Stage>
       {menu && (
-        <div style={{ position: "fixed", left: menu.x, top: menu.y }}>
-          <button onClick={() => {
-            onRemoveDancer(menu.dancerId);
-            setMenu(null);
-          }}>
+        <ContextMenu x={menu.x} y={menu.y}>
+          <button
+            className="danger"
+            onClick={() => {
+              onRemoveDancer(menu.dancerId);
+              setMenu(null);
+            }}
+          >
             Delete
           </button>
-        </div>
+        </ContextMenu>
       )}
     </>
   );

@@ -5,6 +5,9 @@ import StageCanvas from "./StageCanvas";
 import { wingSlotPosition } from "./stage";
 import NumberField from "./NumberField";
 import { DEFAULT_DANCER_COLOR, DEFAULT_DANCER_NAME, DEFAULT_HOLD_SECS, DEFAULT_TRANSITION_SECS } from "./defaults";
+import { useElementSize } from "./useElementSize";
+import "./Editor.css";
+import FormationStrip from "./FormationStrip";
 
 const ARROW_TRANSITION_MS = 300;
 const AUTOSAVE_DELAY_MS = 1000;
@@ -35,6 +38,7 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [savedShow, setSavedShow] = useState<Show>(initialShow);
   const [saveFailed, setSaveFailed] = useState(false);
+  const { ref: stageRef, size: stageSize } = useElementSize<HTMLDivElement>();
 
   const isDirty = path !== null && show !== savedShow;
   const saveLabel = saveFailed ? "Couldn't save" : isDirty ? "Saving..." : "Saved";
@@ -113,31 +117,46 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
     commit(newShow, selectedFormId);
   }
 
-  function addFormation() {
-    if (!show || currentIndex === -1) return;
-    const current = show.formations[currentIndex];
-
-    const formationCopy: Formation = {
+  function insertFormation(index: number, source: Formation) {
+    const copy: Formation = {
       id: show.nextFormationId,
       name: `Formation ${show.nextFormationId}`,
-      positions: { ...current.positions },
+      positions: { ...source.positions },
       transitionSecs: DEFAULT_TRANSITION_SECS,
       holdSecs: DEFAULT_HOLD_SECS,
     };
-
-    const newFormations = [...show.formations.slice(0, currentIndex + 1), formationCopy, ...show.formations.slice(currentIndex + 1)];
+  
+    const newFormations = [
+      ...show.formations.slice(0, index),
+      copy,
+      ...show.formations.slice(index),
+    ];
     const newShow = { ...show, formations: newFormations, nextFormationId: show.nextFormationId + 1 };
-
-    commit(newShow, formationCopy.id);
+  
+    commit(newShow, copy.id);
+  }
+  
+  function appendFormation() {
+    const last = show.formations[show.formations.length - 1];
+    insertFormation(show.formations.length, last);
   }
 
-  function removeFormation() {
-    if (!show || currentIndex === -1 || show.formations.length <= 1) return;
-    const newFormations = show.formations.filter(f => f.id !== selectedFormId);
-    const newIndex = Math.min(currentIndex, newFormations.length - 1);
+  function removeFormation(id: FormationId) {
+    if (show.formations.length <= 1) return;
+  
+    const removedIndex = show.formations.findIndex((f) => f.id === id);
+    if (removedIndex === -1) return;
+  
+    const newFormations = show.formations.filter((f) => f.id !== id);
     const newShow = { ...show, formations: newFormations };
-
-    commit(newShow, newFormations[newIndex].id);
+  
+    // If the removed formation was selected, select its neighbor; otherwise keep the selection
+    const newSelectedId =
+      id === selectedFormId
+        ? newFormations[Math.min(removedIndex, newFormations.length - 1)].id
+        : selectedFormId;
+  
+    commit(newShow, newSelectedId);
   }
 
   function updateFormation(id: FormationId, changes: Partial<Omit<Formation, "id">>) {
@@ -278,48 +297,84 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
   }, [show, currentIndex, selectedFormId, history]);
 
   return (
-    <main className="container">
-      <button onClick={handleClose}>← Home</button>
-      <span className="save-status">{saveLabel}</span>
-      {show && show.formations.map(f => (
-        <button
-          key={f.id}
-          onClick={() => selectFormation(f.id)}
-          disabled={f.id === selectedFormId}
-        >
-          {f.name}
-        </button>
-      ))}
-      <button onClick={addFormation} disabled={!show || currentIndex === -1}>Add Formation</button>
-      <button onClick={removeFormation} disabled={!show || currentIndex === -1 || show.formations.length <= 1}>Remove Formation</button>
-      <button onClick={undo} disabled={history.past.length === 0}>Undo</button>
-      <button onClick={redo} disabled={history.future.length === 0}>Redo</button>
-      <button onClick={addDancer} disabled={!show}>Add dancer</button>
-      <button onClick={togglePlay} disabled={!show}>
-        {isPlaying ? "Stop" : "Play"}
-      </button>
-      {selectedFormation && (
-        <>
-          <label>
-            Transition (s)
-            <NumberField
-              key={`t-${selectedFormation.id}`}
-              value={selectedFormation.transitionSecs}
-              onCommit={(v) => updateFormation(selectedFormation.id, { transitionSecs: v })}
+    <div className="editor">
+      <header className="editor-header">
+        <div className="header-group header-left">
+          <button className="icon-button" onClick={handleClose} aria-label="Back to home">
+            ←
+          </button>
+          <h1 className="show-title">{show.name}</h1>
+        </div>
+  
+        <div className="header-group">
+          <span className={saveFailed ? "save-status save-status-error" : "save-status"}>
+            {saveLabel}
+          </span>
+          <button
+            className="icon-button"
+            onClick={undo}
+            disabled={history.past.length === 0}
+            aria-label="Undo"
+          >
+            ↶
+          </button>
+          <button
+            className="icon-button"
+            onClick={redo}
+            disabled={history.future.length === 0}
+            aria-label="Redo"
+          >
+            ↷
+          </button>
+          <button className="button-primary" onClick={togglePlay}>
+            {isPlaying ? "■ Stop" : "▶ Play"}
+          </button>
+        </div>
+      </header>
+  
+      <div className="editor-body">
+        <aside className="dancer-panel">
+          {/* temporary */}
+          <button onClick={addDancer}>Add dancer</button>
+          {selectedFormation && (
+            <label>
+              Transition (s)
+              <NumberField
+                key={`t-${selectedFormation.id}`}
+                value={selectedFormation.transitionSecs}
+                onCommit={(v) => updateFormation(selectedFormation.id, { transitionSecs: v })}
+              />
+            </label>
+          )}
+        </aside>
+      
+        <div className="stage-area" ref={stageRef}>
+          {selectedFormId !== null && stageSize.width > 0 && stageSize.height > 0 && (
+            <StageCanvas
+              show={show}
+              formationId={selectedFormId}
+              width={stageSize.width}
+              height={stageSize.height}
+              transitionMs={transitionMs}
+              onMoveDancer={moveDancer}
+              onRemoveDancer={removeDancer}
             />
-          </label>
-          <label>
-            Hold (s)
-            <NumberField
-              key={`h-${selectedFormation.id}`}
-              value={selectedFormation.holdSecs}
-              onCommit={(v) => updateFormation(selectedFormation.id, { holdSecs: v })}
-            />
-          </label>
-        </>
-      )}
-      {show && selectedFormId !== null && <StageCanvas show={show} formationId={selectedFormId} width={900} height={500} onMoveDancer={moveDancer} onRemoveDancer={removeDancer} transitionMs={transitionMs}/>}
-    </main>
+          )}
+        </div>
+      </div>
+  
+      <div className="formation-strip">
+        <FormationStrip
+          show={show}
+          selectedFormId={selectedFormId}
+          onSelect={(id) => selectFormation(id)}
+          onAppend={appendFormation}
+          onInsert={insertFormation}
+          onRemove={removeFormation}
+          onUpdate={updateFormation}
+        />
+      </div>
+    </div>
   );
 }
 

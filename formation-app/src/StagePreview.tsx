@@ -1,13 +1,15 @@
-import { Stage, Layer, Rect, Circle } from "react-konva";
+import { Stage, Layer, Circle } from "react-konva";
 import { useElementSize } from "./useElementSize";
 import { computeView, stageToPixels } from "./stage";
-import type { Show } from "./types";
+import type { FormationId, Show } from "./types";
 
 const PREVIEW_DANCER_RADIUS_FT = 0.75;
 
-function StagePreview({ show }: { show: Show }) {
+function StagePreview({ show, formationId }: { show: Show; formationId?: FormationId}) {
   const { ref, size } = useElementSize<HTMLDivElement>();
-  const formation = show.formations[0];
+  const formation = formationId === undefined
+    ? show.formations[0]
+    : show.formations.find((f) => f.id === formationId);
 
   const stageArea = { minX: 0, maxX: show.stageWidth, minY: 0, maxY: show.stageDepth };
   const view = computeView(

@@ -55,3 +55,49 @@ button:focus-visible {
   outline: 2px solid var(--color-red);
   outline-offset: 2px;
 }
+
+.context-menu {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+  z-index: 20;
+}
+
+.context-menu button {
+  border: none;
+  border-radius: 0;
+  text-align: left;
+  background: transparent;
+}
+
+.context-menu button:hover:not(:disabled) {
+  background: var(--color-surface);
+}
+
+.context-menu .danger {
+  color: var(--color-red);
+}
+
+.icon-button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.button-primary {
+  background: var(--color-red);
+  border-color: var(--color-red);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--color-red-dark);
+}
