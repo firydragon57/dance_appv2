@@ -482,6 +482,7 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
                   onRemoveDancer={removeDancer}
                   onUpdateDancer={updateDancer}
                   flipped={flipped}
+                  isPlaying={isPlaying}
                 />
               )}
             </div>

@@ -8,6 +8,8 @@ import RenameField from "../components/RenameField";
 import { toggleInSelection } from "../model/selection";
 import { SUBSECTIONS_PER_SECTION } from "../model/defaults";
 import StageGrid from "./StageGrid";
+import PathsLayer, { type PathSpec } from "./PathsLayer";
+import { previousFormation, samePosition } from "../model/paths";
 
 type StageCanvasProps = {
   show: Show;
@@ -21,6 +23,7 @@ type StageCanvasProps = {
   onUpdateDancer: (id: DancerId, changes: Partial<Omit<Dancer, "id">>) => void;
   transitionMs: number;
   flipped: boolean;
+  isPlaying: boolean;
 }
 
 type ContextMenuState = {
@@ -63,7 +66,7 @@ const LABEL_WIDTH_PX = 80;
 const LABEL_FONT_SIZE_PX = 13;
 const VIEW_PADDING_FT = 1;
 
-function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancers, onRemoveDancer, onUpdateDancer, transitionMs, flipped }: StageCanvasProps) {
+function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancers, onRemoveDancer, onUpdateDancer, transitionMs, flipped, isPlaying }: StageCanvasProps) {
   
   const area = allowedArea(show.stageWidth, show.stageDepth);
   const view = computeView(padArea(area, VIEW_PADDING_FT), width, height, "contain", flipped);
@@ -90,6 +93,33 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
       displayed[dancer.id] = anim && start ? lerpPosition(start, target, easeInOut(anim.t)) : target;
     }
   }
+
+  function drawPosition(id: DancerId): Position | undefined {
+    const base = displayed[id];
+    if (base === undefined) return undefined;
+    if (groupDrag?.ids.includes(id)) {
+      const s = groupDrag.start[id];
+      return { x: s.x + groupDrag.dx, y: s.y + groupDrag.dy };
+    }
+    return base;
+  }
+
+  const prevForm = previousFormation(show, formationId);
+  const paths: PathSpec[] =
+    isPlaying || !prevForm
+      ? []
+      : selectedDancerIds.flatMap((id) => {
+          const from = prevForm.positions[id];
+          const to = drawPosition(id);
+          const dancer = show.dancers.find((d) => d.id === id);
+          if (!from || !to || !dancer || samePosition(from, to)) return [];
+          return [{
+            id,
+            from: stageToPixels(from, view),
+            to: stageToPixels(to, view),
+            color: dancer.color,
+          }];
+        });
 
   useEffect(() => {
     if (!menu) return;
@@ -247,13 +277,14 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
             dash={[6, 4]}
           />
           <StageGrid show={show} view={view} />
+        </Layer>
+
+        <PathsLayer paths={paths} radiusPx={radiusPx} />
+        
+        <Layer>
           {currForm && show.dancers.map(dancer => {
-            const base = displayed[dancer.id];
-            if (base === undefined) return null;
-            const dragging = groupDrag?.ids.includes(dancer.id) ? groupDrag : null;
-            const pos = dragging
-              ? { x: dragging.start[dancer.id].x + dragging.dx, y: dragging.start[dancer.id].y + dragging.dy }
-              : base;
+            const pos = drawPosition(dancer.id);
+            if (pos === undefined) return null;
             const posPixels = stageToPixels(pos, view);
             return (
               <Group
