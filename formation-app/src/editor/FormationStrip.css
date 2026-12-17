@@ -71,6 +71,12 @@
   text-overflow: ellipsis;
 }
 
+.strip-scroll {
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 .strip-rename,
 .strip-rename:focus-visible {
   position: absolute;
