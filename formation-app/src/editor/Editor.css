@@ -173,3 +173,8 @@
   font-size: 0.75rem;
   color: var(--color-text-muted);
 }
+
+.icon-button.active {
+  border-color: var(--color-red);
+  color: var(--color-red);
+}

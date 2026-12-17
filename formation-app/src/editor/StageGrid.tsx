@@ -1,5 +1,5 @@
 import { Group, Line, Rect, Text } from "react-konva";
-import { gridLines, stageToPixels, type View } from "../model/stage";
+import { gridLines, rectToPixels, stageToPixels, type View } from "../model/stage";
 import { SUBSECTIONS_PER_SECTION } from "../model/defaults";
 import type { Show } from "../model/types";
 
@@ -15,11 +15,10 @@ type StageGridProps = {
 };
 
 function StageGrid({ show, view }: StageGridProps) {
-  const corner = stageToPixels({ x: 0, y: 0 }, view);
-  const stageTop = corner.y;
-  const stageBottom = corner.y + show.stageDepth * view.scale;
-  const stageLeft = corner.x;
-  const stageRight = corner.x + show.stageWidth * view.scale;
+  const stage = rectToPixels(
+    { minX: 0, maxX: show.stageWidth, minY: 0, maxY: show.stageDepth },
+    view
+  );
 
   const grid = gridLines(
     show.stageWidth,
@@ -29,38 +28,41 @@ function StageGrid({ show, view }: StageGridProps) {
     SUBSECTIONS_PER_SECTION
   );
 
+  // A line between two stage positions (feet), as Konva points (pixels)
+  const line = (x1: number, y1: number, x2: number, y2: number) => {
+    const a = stageToPixels({ x: x1, y: y1 }, view);
+    const b = stageToPixels({ x: x2, y: y2 }, view);
+    return [a.x, a.y, b.x, b.y];
+  };
+
+  // Frontstage is the y = 0 edge: at the top normally, at the bottom when flipped
+  const aboveY = stage.y - STAGE_LABEL_FONT_PX - 4;
+  const belowY = stage.y + stage.height + 4;
+  const frontY = view.flipped ? belowY : aboveY;
+  const backY = view.flipped ? aboveY : belowY;
+
   return (
     <Group listening={false}>
-      <Rect
-        x={stageLeft}
-        y={stageTop}
-        width={stageRight - stageLeft}
-        height={stageBottom - stageTop}
-        stroke={STAGE_OUTLINE_COLOR}
-      />
+      <Rect {...stage} stroke={STAGE_OUTLINE_COLOR} />
 
-      {grid.minorX.map((ft) => {
-        const x = corner.x + ft * view.scale;
-        return <Line key={`mx${ft}`} points={[x, stageTop, x, stageBottom]} stroke={GRID_MINOR_COLOR} strokeWidth={1} />;
-      })}
-      {grid.minorY.map((ft) => {
-        const y = corner.y + ft * view.scale;
-        return <Line key={`my${ft}`} points={[stageLeft, y, stageRight, y]} stroke={GRID_MINOR_COLOR} strokeWidth={1} />;
-      })}
-      {grid.majorX.map((ft) => {
-        const x = corner.x + ft * view.scale;
-        return <Line key={`MX${ft}`} points={[x, stageTop, x, stageBottom]} stroke={GRID_MAJOR_COLOR} strokeWidth={1} />;
-      })}
-      {grid.majorY.map((ft) => {
-        const y = corner.y + ft * view.scale;
-        return <Line key={`MY${ft}`} points={[stageLeft, y, stageRight, y]} stroke={GRID_MAJOR_COLOR} strokeWidth={1} />;
-      })}
+      {grid.minorX.map((ft) => (
+        <Line key={`mx${ft}`} points={line(ft, 0, ft, show.stageDepth)} stroke={GRID_MINOR_COLOR} strokeWidth={1} />
+      ))}
+      {grid.minorY.map((ft) => (
+        <Line key={`my${ft}`} points={line(0, ft, show.stageWidth, ft)} stroke={GRID_MINOR_COLOR} strokeWidth={1} />
+      ))}
+      {grid.majorX.map((ft) => (
+        <Line key={`MX${ft}`} points={line(ft, 0, ft, show.stageDepth)} stroke={GRID_MAJOR_COLOR} strokeWidth={1} />
+      ))}
+      {grid.majorY.map((ft) => (
+        <Line key={`MY${ft}`} points={line(0, ft, show.stageWidth, ft)} stroke={GRID_MAJOR_COLOR} strokeWidth={1} />
+      ))}
 
       <Text
         text="FRONTSTAGE"
-        x={stageLeft}
-        y={stageTop - STAGE_LABEL_FONT_PX - 4}
-        width={stageRight - stageLeft}
+        x={stage.x}
+        y={frontY}
+        width={stage.width}
         align="center"
         fontSize={STAGE_LABEL_FONT_PX}
         letterSpacing={2}
@@ -68,9 +70,9 @@ function StageGrid({ show, view }: StageGridProps) {
       />
       <Text
         text="BACKSTAGE"
-        x={stageLeft}
-        y={stageBottom + 4}
-        width={stageRight - stageLeft}
+        x={stage.x}
+        y={backY}
+        width={stage.width}
         align="center"
         fontSize={STAGE_LABEL_FONT_PX}
         letterSpacing={2}

@@ -29,11 +29,13 @@ type EditorProps = {
   initialShow: Show;
   path: string | null;
   onClose: () => void;
+  flipped: boolean;
+  onToggleFlip: () => void;
 };
 
 type StageSettings = Pick<Show, "stageWidth" | "stageDepth" | "widthSections" | "depthSections">;
 
-function Editor({ initialShow, path, onClose}: EditorProps) {
+function Editor({ initialShow, path, onClose, flipped, onToggleFlip }: EditorProps) {
   const [show, setShow] = useState<Show>(initialShow);
   const [selectedFormId, setSelectedFormId] = useState<FormationId | null>(
     initialShow.formations[0]?.id ?? null
@@ -317,13 +319,20 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
         return;
       }
 
+      // R flips the stage view (in both tabs)
+      if (event.key.toLowerCase() === "r" && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        onToggleFlip();
+        return;
+      }
+
+      if (activeTab === "stage") return;
+
       if (event.metaKey && event.key.toLowerCase() === "a") {
         event.preventDefault();
         setSelectedDancerIds(show.dancers.map((d) => d.id));
         return;
       }
-
-      if (activeTab === "stage") return;
 
       switch (event.key) {
         case 'ArrowLeft':
@@ -348,7 +357,7 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [show, currentIndex, selectedFormId, history, activeTab]);
+  }, [show, currentIndex, selectedFormId, history, activeTab, onToggleFlip]);
 
   return (
     <div className="editor">
@@ -377,6 +386,15 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
         </div>
   
         <div className="header-group">
+          <button
+            className={flipped ? "icon-button active" : "icon-button"}
+            onClick={onToggleFlip}
+            title={flipped ? "Audience view (click for dancer view)" : "Dancer view (click for audience view)"}
+            aria-label="Flip stage view"
+            aria-pressed={flipped}
+          >
+            ⟲
+          </button>
           <span className={saveFailed ? "save-status save-status-error" : "save-status"}>
             {saveLabel}
           </span>
@@ -429,6 +447,7 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
                   onMoveDancers={moveDancers}
                   onRemoveDancer={removeDancer}
                   onUpdateDancer={updateDancer}
+                  flipped={flipped}
                 />
               )}
             </div>
@@ -444,6 +463,7 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
               onRemove={removeFormation}
               onUpdate={updateFormation}
               onMove={moveFormation}
+              flipped={flipped}
             />
           </div>
         </>
@@ -451,7 +471,7 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
         <div className="editor-body">
           <StageSettingsPanel show={show} onChange={updateShow} />
           <div className="stage-area">
-            <StageView show={show} />
+            <StageView show={show} flipped={flipped} />
           </div>
         </div>
       )}

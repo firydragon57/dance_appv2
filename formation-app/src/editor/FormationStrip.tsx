@@ -15,6 +15,7 @@ type FormationStripProps = {
   onRemove: (id: FormationId) => void;
   onUpdate: (id: FormationId, changes: Partial<Omit<Formation, "id">>) => void;
   onMove: (from: number, to: number) => void;
+  flipped: boolean;
 };
 
 type StripMenu =
@@ -31,7 +32,7 @@ type DragState = {
 const DRAG_THRESHOLD_PX = 5;
 
 function FormationStrip({
-  show, selectedFormId, onSelect, onAppend, onInsert, onRemove, onUpdate, onMove
+  show, selectedFormId, onSelect, onAppend, onInsert, onRemove, onUpdate, onMove, flipped
 }: FormationStripProps) {
   const [menu, setMenu] = useState<StripMenu | null>(null);
   const [renamingId, setRenamingId] = useState<FormationId | null>(null);
@@ -142,7 +143,7 @@ function FormationStrip({
               onPointerCancel={() => setDrag(null)}
             >
               <div className="strip-preview">
-                <StagePreview show={show} formationId={f.id} />
+                <StagePreview show={show} formationId={f.id} flipped={flipped} />
               </div>
               <div className="strip-name">{f.name}</div>
             </button>

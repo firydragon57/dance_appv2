@@ -5,7 +5,7 @@ import type { FormationId, Show } from "../model/types";
 
 const PREVIEW_DANCER_RADIUS_FT = 0.75;
 
-function StagePreview({ show, formationId }: { show: Show; formationId?: FormationId}) {
+function StagePreview({ show, formationId, flipped }: { show: Show; formationId?: FormationId; flipped?: boolean; }) {
   const { ref, size } = useElementSize<HTMLDivElement>();
   const formation = formationId === undefined
     ? show.formations[0]
@@ -16,7 +16,8 @@ function StagePreview({ show, formationId }: { show: Show; formationId?: Formati
     stageArea,
     size.width,
     size.height,
-    "cover"
+    "cover",
+    flipped
   );
 
   return (

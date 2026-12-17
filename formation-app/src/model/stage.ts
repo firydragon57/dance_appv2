@@ -5,6 +5,9 @@ export type View = {
   scale: number;
   offsetX: number;
   offsetY: number;
+  flipped: boolean;
+  sumX: number;
+  sumY: number;
 };
 
 export type GridLines = {
@@ -64,6 +67,20 @@ const WING_SLOT_SPACING_FT = 2;
 
 export type Area = { minX: number; maxX: number; minY: number; maxY: number };
 
+export type PixelRect = { x: number; y: number; width: number; height: number };
+
+// An area in feet as an on-screen rectangle, correct whether or not the view is flipped
+export function rectToPixels(area: Area, view: View): PixelRect {
+  const a = stageToPixels({ x: area.minX, y: area.minY }, view);
+  const b = stageToPixels({ x: area.maxX, y: area.maxY }, view);
+  return {
+    x: Math.min(a.x, b.x),
+    y: Math.min(a.y, b.y),
+    width: Math.abs(b.x - a.x),
+    height: Math.abs(b.y - a.y),
+  };
+}
+
 export function allowedArea(stageWidth: number, stageDepth: number): Area {
   return {
     minX: -WING_WIDTH_FT,
@@ -91,7 +108,8 @@ export function computeView(
   area: Area,
   canvasWidth: number,
   canvasHeight: number,
-  fit: "contain" | "cover" = "contain"
+  fit: "contain" | "cover" = "contain",
+  flipped = false
 ): View {
   const hScale = canvasWidth / (area.maxX - area.minX);
   const vScale = canvasHeight / (area.maxY - area.minY);
@@ -100,6 +118,9 @@ export function computeView(
     scale: scale,
     offsetX: (canvasWidth - (scale * (area.maxX - area.minX))) / 2 - area.minX * scale,
     offsetY: (canvasHeight - (scale * (area.maxY - area.minY))) / 2 - area.minY * scale,
+    flipped,
+    sumX: area.minX + area.maxX,
+    sumY: area.minY + area.maxY,
   };
 }
 
@@ -110,18 +131,24 @@ export function clampToArea(p: Position, area: Area): Position {
   };
 }
 
+function rotate(p: Position, view: View): Position {
+  return view.flipped ? { x: view.sumX - p.x, y: view.sumY - p.y } : p;
+}
+
 export function stageToPixels(p: Position, view: View): Position {
+  const q = rotate(p, view);
   return {
-    x: p.x * view.scale + view.offsetX,
-    y: p.y * view.scale + view.offsetY
+    x: q.x * view.scale + view.offsetX,
+    y: q.y * view.scale + view.offsetY,
   };
 }
 
 export function pixelsToStage(p: Position, view: View): Position {
-  return {
+  const q = {
     x: (p.x - view.offsetX) / view.scale,
-    y: (p.y - view.offsetY) / view.scale
+    y: (p.y - view.offsetY) / view.scale,
   };
+  return rotate(q, view);
 }
 
 export function wingSlotPosition(slot: number, stageDepth: number): Position {

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Stage, Layer, Rect, Circle, Group, Text } from "react-konva";
-import { computeView, stageToPixels, pixelsToStage, lerpPosition, easeInOut, padArea, allowedArea, snapToGrid } from "../model/stage";
+import { computeView, stageToPixels, pixelsToStage, lerpPosition, easeInOut, padArea, allowedArea, snapToGrid, rectToPixels } from "../model/stage";
 import ContextMenu from "../components/ContextMenu";
 import type { Show, FormationId, DancerId, Position, Dancer } from "../model/types";
 import ColorPicker from "../components/ColorPicker";
@@ -20,6 +20,7 @@ type StageCanvasProps = {
   onRemoveDancer: (dancerId: DancerId) => void;
   onUpdateDancer: (id: DancerId, changes: Partial<Omit<Dancer, "id">>) => void;
   transitionMs: number;
+  flipped: boolean;
 }
 
 type ContextMenuState = {
@@ -62,11 +63,11 @@ const LABEL_WIDTH_PX = 80;
 const LABEL_FONT_SIZE_PX = 13;
 const VIEW_PADDING_FT = 1;
 
-function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancers, onRemoveDancer, onUpdateDancer, transitionMs }: StageCanvasProps) {
+function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancers, onRemoveDancer, onUpdateDancer, transitionMs, flipped }: StageCanvasProps) {
   
   const area = allowedArea(show.stageWidth, show.stageDepth);
-  const view = computeView(padArea(area, VIEW_PADDING_FT), width, height);
-  const wingCorner = stageToPixels({ x: area.minX, y: area.minY }, view);
+  const view = computeView(padArea(area, VIEW_PADDING_FT), width, height, "contain", flipped);
+  const wingRect = rectToPixels(area, view);
   const currForm = show.formations.find(form => form.id === formationId);
   const radiusPx = DANCER_RADIUS_FT * view.scale;
 
@@ -241,10 +242,7 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
       >
         <Layer>
           <Rect
-            x={wingCorner.x}
-            y={wingCorner.y}
-            width={(area.maxX - area.minX) * view.scale}
-            height={(area.maxY - area.minY) * view.scale}
+            {...wingRect}
             stroke="#555"
             dash={[6, 4]}
           />
