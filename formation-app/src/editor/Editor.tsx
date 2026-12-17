@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Show, Formation, FormationId, DancerId, Position, Dancer } from "../model/types";
 import StageCanvas from "./StageCanvas";
@@ -12,6 +12,7 @@ import { moveItem } from "../model/array";
 import StageView from "./StageView";
 import StageSettingsPanel from "./StageSettingsPanel";
 import EditableText from "../components/EditableText";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
 const ARROW_TRANSITION_MS = 300;
 const AUTOSAVE_DELAY_MS = 1000;
@@ -32,11 +33,12 @@ type EditorProps = {
   onClose: () => void;
   flipped: boolean;
   onToggleFlip: () => void;
+  flushRef: React.RefObject<() => Promise<boolean>>;
 };
 
 type StageSettings = Pick<Show, "stageWidth" | "stageDepth" | "widthSections" | "depthSections">;
 
-function Editor({ initialShow, path, onClose, flipped, onToggleFlip }: EditorProps) {
+function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }: EditorProps) {
   const [show, setShow] = useState<Show>(initialShow);
   const [selectedFormId, setSelectedFormId] = useState<FormationId | null>(
     initialShow.formations[0]?.id ?? null
@@ -54,6 +56,9 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip }: EditorPro
 
   const isDirty = path !== null && show !== savedShow;
   const saveLabel = saveFailed ? "Couldn't save" : isDirty ? "Saving..." : "Saved";
+
+  const latestRef = useRef({ show, path, isDirty });
+  latestRef.current = { show, path, isDirty };
 
   const currentIndex = show ? show.formations.findIndex(form => form.id === selectedFormId) : -1;
 
@@ -254,16 +259,31 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip }: EditorPro
   }
 
   async function handleClose() {
+    if (await saveIfDirty()) onClose();
+  }
+
+  async function saveIfDirty(): Promise<boolean> {
+    const { show, path, isDirty } = latestRef.current;
+    if (!isDirty || path === null) return true;
     try {
-      if (isDirty) {
-        await invoke("save_show", { show, path });
-      }
-      onClose();
+      await invoke("save_show", { show, path });
+      return true;
     } catch (e) {
       console.error("Failed to save before closing:", e);
       setSaveFailed(true);
+      return false;
     }
   }
+
+  useEffect(() => {
+    const unlistenPromise = getCurrentWindow().onCloseRequested(async (event) => {
+      const ok = await saveIfDirty();
+      if (!ok) event.preventDefault();
+    });
+    return () => {
+      unlistenPromise.then((unlisten) => unlisten());
+    };
+  }, []);
 
   useEffect(() => {
     if (!isDirty) return;
@@ -363,6 +383,13 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip }: EditorPro
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [show, currentIndex, selectedFormId, history, activeTab, onToggleFlip]);
+
+  useEffect(() => {
+    flushRef.current = saveIfDirty;
+    return () => {
+      flushRef.current = async () => true;
+    };
+  }, []);
 
   return (
     <div className="editor">

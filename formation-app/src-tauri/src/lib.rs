@@ -2,7 +2,8 @@ mod models;
 
 use models::Show;
 use std::path::{Path, PathBuf};
-use tauri::Manager;
+use tauri::{Manager, Emitter, RunEvent};
+use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use serde::Serialize;
 use std::time::UNIX_EPOCH;
 
@@ -12,6 +13,11 @@ struct ShowEntry {
     path: String,
     modified_ms: u64,
     show: Show,
+}
+
+#[tauri::command]
+fn quit_app(app: tauri::AppHandle) {
+    app.exit(0);
 }
 
 #[tauri::command]
@@ -107,10 +113,64 @@ fn delete_show(app: tauri::AppHandle, path: String) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![save_show, load_show, library_dir, list_shows, delete_show])
-        .run(tauri::generate_context!())
+        .menu(|app| {
+            let quit = MenuItemBuilder::with_id("quit", "Quit Nakhraas Forms")
+                .accelerator("CmdOrCtrl+Q")
+                .build(app)?;
+
+            let app_menu = SubmenuBuilder::new(app, "Nakhraas Forms")
+                .about(None)
+                .separator()
+                .hide()
+                .hide_others()
+                .show_all()
+                .separator()
+                .item(&quit)
+                .build()?;
+
+            let edit_menu = SubmenuBuilder::new(app, "Edit")
+                .undo()
+                .redo()
+                .separator()
+                .cut()
+                .copy()
+                .paste()
+                .select_all()
+                .build()?;
+
+            let window_menu = SubmenuBuilder::new(app, "Window")
+                .minimize()
+                .close_window()
+                .build()?;
+
+            MenuBuilder::new(app)
+                .items(&[&app_menu, &edit_menu, &window_menu])
+                .build()
+        })
+        .on_menu_event(|app, event| {
+            if event.id() == "quit" {
+                if app.webview_windows().is_empty() {
+                    app.exit(0);
+                } else {
+                    let _ = app.emit("quit-requested", ());
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![save_show, load_show, library_dir, list_shows, delete_show, quit_app])
+        .build(tauri::generate_context!())
         .expect("error while running tauri application");
+
+    app.run(|app_handle, event| {
+        if let RunEvent::ExitRequested { code, api, .. } = event {
+            // A user/system quit (Cmd+Q) while a window is open:
+            // stop it, and let the page save first
+            if code.is_none() && !app_handle.webview_windows().is_empty() {
+                api.prevent_exit();
+                let _ = app_handle.emit("quit-requested", ());
+            }
+        }
+    });
 }

@@ -1,4 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type { OpenDoc } from "./model/types";
 import Home from "./home/Home";
 import Editor from "./editor/Editor";
@@ -16,6 +18,19 @@ function App() {
       return false;
     }
   });
+
+  const flushRef = useRef<() => Promise<boolean>>(async () => true);
+  
+  useEffect(() => {
+    const unlistenPromise = listen("quit-requested", async () => {
+      if (await flushRef.current()) {
+        await invoke("quit_app");
+      }
+    });
+    return () => {
+      unlistenPromise.then((unlisten) => unlisten());
+    };
+  }, []);
   
   useEffect(() => {
     try {
@@ -38,6 +53,7 @@ function App() {
       onClose={() => setOpenDoc(null)}
       flipped={flipped}
       onToggleFlip={() => setFlipped((f) => !f)}
+      flushRef={flushRef}
     />
   ) : (
     <Home onOpen={open} />
