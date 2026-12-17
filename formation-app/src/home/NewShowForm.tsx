@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { DEFAULT_STAGE_WIDTH_FT, DEFAULT_STAGE_DEPTH_FT, DEFAULT_WIDTH_SECTIONS, DEFAULT_DEPTH_SECTIONS } from "../model/defaults";
 
 export type NewShowValues = {
@@ -33,6 +33,8 @@ function NewShowForm({ onCreate, onCancel }: NewShowFormProps) {
   const [depthSections, setDepthSections] = useState(String(DEFAULT_DEPTH_SECTIONS));
   const [dancers, setDancers] = useState("8");
 
+  const pressedOnBackdropRef = useRef(false);
+  
   const valid =
     isValidNumber(width, 10, 100) &&
     isValidNumber(depth, 10, 100) &&
@@ -51,7 +53,14 @@ function NewShowForm({ onCreate, onCancel }: NewShowFormProps) {
   return (
     <div
       className="modal-backdrop"
-      onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
+      onMouseDown={(e) => {
+        pressedOnBackdropRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (pressedOnBackdropRef.current && e.target === e.currentTarget) {
+          onCancel();
+        }
+      }}
     >
       <form
         className="modal"
