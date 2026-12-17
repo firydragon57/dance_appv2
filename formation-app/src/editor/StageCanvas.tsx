@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Stage, Layer, Rect, Circle, Group, Text, Line } from "react-konva";
-import { computeView, stageToPixels, pixelsToStage, lerpPosition, easeInOut, padArea, allowedArea, gridLines } from "../model/stage";
+import { computeView, stageToPixels, pixelsToStage, lerpPosition, easeInOut, padArea, allowedArea, gridLines, snapToGrid } from "../model/stage";
 import ContextMenu from "../components/ContextMenu";
 import type { Show, FormationId, DancerId, Position, Dancer } from "../model/types";
 import ColorPicker from "../components/ColorPicker";
@@ -80,8 +80,10 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
   const [renamingId, setRenamingId] = useState<DancerId | null>(null);
   const [box, setBox] = useState<BoxState | null>(null);
   const [groupDrag, setGroupDrag] = useState<GroupDrag | null>(null);
+  
   const suppressClickRef = useRef(false);
   const displayedRef = useRef<Record<DancerId, Position>>({});
+  const shiftRef = useRef(false);
 
   const displayed: Record<DancerId, Position> = {};
   if (currForm) {
@@ -150,6 +152,18 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
   useEffect(() => {
     displayedRef.current = displayed;
   });
+
+  useEffect(() => {
+    const update = (e: KeyboardEvent) => {
+      shiftRef.current = e.shiftKey;
+    };
+    window.addEventListener("keydown", update);
+    window.addEventListener("keyup", update);
+    return () => {
+      window.removeEventListener("keydown", update);
+      window.removeEventListener("keyup", update);
+    };
+  }, []);
 
   const menuDancer = menu ? show.dancers.find((d) => d.id === menu.dancerId) : undefined;
   const renamingDancer = renamingId !== null ? show.dancers.find((d) => d.id === renamingId) : undefined;
@@ -330,8 +344,20 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
                 }}
                 dragBoundFunc={(posPx) => {
                   if (!groupDrag || groupDrag.leaderId !== dancer.id) return posPx;
-                  const ft = pixelsToStage(posPx, view);
                   const s = groupDrag.start[dancer.id];
+                
+                  let ft = pixelsToStage(posPx, view);
+                  if (shiftRef.current) {
+                    ft = snapToGrid(
+                      ft,
+                      show.stageWidth,
+                      show.stageDepth,
+                      show.widthSections,
+                      show.depthSections,
+                      SUBSECTIONS_PER_SECTION
+                    );
+                  }
+                
                   const dx = Math.min(Math.max(ft.x - s.x, groupDrag.minDx), groupDrag.maxDx);
                   const dy = Math.min(Math.max(ft.y - s.y, groupDrag.minDy), groupDrag.maxDy);
                   return stageToPixels({ x: s.x + dx, y: s.y + dy }, view);

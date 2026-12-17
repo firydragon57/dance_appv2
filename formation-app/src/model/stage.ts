@@ -41,6 +41,24 @@ export function gridLines(
   return { majorX: x.major, minorX: x.minor, majorY: y.major, minorY: y.minor };
 }
 
+export function snapToGrid(
+  p: Position,
+  stageWidth: number,
+  stageDepth: number,
+  widthSections: number,
+  depthSections: number,
+  subdivisions: number
+): Position {
+  if (widthSections <= 0 || depthSections <= 0) return p;
+
+  const stepX = stageWidth / (widthSections * subdivisions);
+  const stepY = stageDepth / (depthSections * subdivisions);
+  return {
+    x: Math.round(p.x / stepX) * stepX,
+    y: Math.round(p.y / stepY) * stepY,
+  };
+}
+
 export const WING_WIDTH_FT = 8;
 const WING_SLOT_SPACING_FT = 2;
 
