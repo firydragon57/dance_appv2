@@ -73,6 +73,10 @@ export function allowedArea(stageWidth: number, stageDepth: number): Area {
   };
 }
 
+export function formatFeet(ft: number): string {
+  return `${Number(ft.toFixed(2))} ft`;
+}
+
 // Grow an area outward by 'ft' on every side
 export function padArea(area: Area, ft: number): Area {
   return {

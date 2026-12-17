@@ -103,3 +103,73 @@
   text-align: center;
   line-height: 1.2;
 }
+
+.tab-toggle {
+  display: flex;
+  flex-shrink: 0;
+  margin-left: 8px;
+  background: var(--color-surface-2);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.tab-toggle button {
+  border: none;
+  background: transparent;
+  padding: 4px 12px;
+  border-radius: 6px;
+  color: var(--color-text-muted);
+}
+
+.tab-toggle button.active {
+  background: var(--color-surface);
+  color: var(--color-white);
+}
+
+.tab-toggle button:hover:not(:disabled) {
+  border: none;
+  color: var(--color-white);
+}
+
+.stage-settings {
+  flex-shrink: 0;
+  width: 220px;
+  padding: 14px;
+  box-sizing: border-box;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-bg-sunken);
+}
+
+.stage-settings {
+  /* ...existing... */
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-title {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--color-text-muted);
+}
+
+.settings-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.settings-field input {
+  width: 5em;
+}
+
+.settings-hint {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}

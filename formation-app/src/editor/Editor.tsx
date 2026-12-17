@@ -9,6 +9,8 @@ import "./Editor.css";
 import FormationStrip from "./FormationStrip";
 import DancerPanel from "./DancerPanel";
 import { moveItem } from "../model/array";
+import StageView from "./StageView";
+import StageSettingsPanel from "./StageSettingsPanel";
 
 const ARROW_TRANSITION_MS = 300;
 const AUTOSAVE_DELAY_MS = 1000;
@@ -29,6 +31,8 @@ type EditorProps = {
   onClose: () => void;
 };
 
+type StageSettings = Pick<Show, "stageWidth" | "stageDepth" | "widthSections" | "depthSections">;
+
 function Editor({ initialShow, path, onClose}: EditorProps) {
   const [show, setShow] = useState<Show>(initialShow);
   const [selectedFormId, setSelectedFormId] = useState<FormationId | null>(
@@ -41,6 +45,8 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
   const [saveFailed, setSaveFailed] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(true);
   const [selectedDancerIds, setSelectedDancerIds] = useState<DancerId[]>([]);
+  const [activeTab, setActiveTab] = useState<"formations" | "stage">("formations");
+  
   const { ref: stageRef, size: stageSize } = useElementSize<HTMLDivElement>();
 
   const isDirty = path !== null && show !== savedShow;
@@ -184,6 +190,31 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
     };
     commit(newShow, selectedFormId);
   }
+  
+  function updateShow(changes: Partial<StageSettings>) {
+    const newWidth = changes.stageWidth ?? show.stageWidth;
+    const newDepth = changes.stageDepth ?? show.stageDepth;
+    const sx = newWidth / show.stageWidth;
+    const sy = newDepth / show.stageDepth;
+  
+    // x can be in a wing: keep wing dancers the same distance from their stage edge
+    const scaleX = (x: number) =>
+      x < 0 ? x
+      : x > show.stageWidth ? newWidth + (x - show.stageWidth)
+      : x * sx;
+  
+    const formations =
+      sx === 1 && sy === 1
+        ? show.formations
+        : show.formations.map((f) => ({
+            ...f,
+            positions: Object.fromEntries(
+              Object.entries(f.positions).map(([id, p]) => [id, { x: scaleX(p.x), y: p.y * sy }])
+            ),
+          }));
+  
+    commit({ ...show, ...changes, formations }, selectedFormId);
+  }
 
   function undo() {
     if (!show || history.past.length === 0) return;
@@ -292,6 +323,8 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
         return;
       }
 
+      if (activeTab === "stage") return;
+
       switch (event.key) {
         case 'ArrowLeft':
           event.preventDefault();
@@ -315,16 +348,32 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [show, currentIndex, selectedFormId, history]);
+  }, [show, currentIndex, selectedFormId, history, activeTab]);
 
   return (
     <div className="editor">
       <header className="editor-header">
         <div className="header-group header-left">
-          <button className="icon-button" onClick={handleClose} aria-label="Back to home">
-            ←
-          </button>
+          <button className="icon-button" onClick={handleClose} aria-label="Back to home">←</button>
           <h1 className="show-title">{show.name}</h1>
+          <div className="tab-toggle" role="tablist">
+            <button
+              role="tab"
+              aria-selected={activeTab === "formations"}
+              className={activeTab === "formations" ? "active" : ""}
+              onClick={() => setActiveTab("formations")}
+            >
+              Formations
+            </button>
+            <button
+              role="tab"
+              aria-selected={activeTab === "stage"}
+              className={activeTab === "stage" ? "active" : ""}
+              onClick={() => setActiveTab("stage")}
+            >
+              Stage
+            </button>
+          </div>
         </div>
   
         <div className="header-group">
@@ -352,49 +401,60 @@ function Editor({ initialShow, path, onClose}: EditorProps) {
           </button>
         </div>
       </header>
-  
-      <div className="editor-body">
-        <DancerPanel
-          show={show}
-          isOpen={isPanelOpen}
-          selectedDancerIds={selectedDancerIds}
-          onSelectDancers={setSelectedDancerIds}
-          onToggle={() => setIsPanelOpen((open) => !open)}
-          onUpdate={updateDancer}
-          onRemove={removeDancer}
-          onAdd={addDancer}
-        />
-      
-        <div className="stage-area" ref={stageRef}>
-          {selectedFormId !== null && stageSize.width > 0 && stageSize.height > 0 && (
-            <StageCanvas
+
+      {activeTab === "formations" ? (
+        <>
+          <div className="editor-body">
+            <DancerPanel
               show={show}
-              formationId={selectedFormId}
-              width={stageSize.width}
-              height={stageSize.height}
-              transitionMs={transitionMs}
+              isOpen={isPanelOpen}
               selectedDancerIds={selectedDancerIds}
               onSelectDancers={setSelectedDancerIds}
-              onMoveDancers={moveDancers}
-              onRemoveDancer={removeDancer}
-              onUpdateDancer={updateDancer}
+              onToggle={() => setIsPanelOpen((open) => !open)}
+              onUpdate={updateDancer}
+              onRemove={removeDancer}
+              onAdd={addDancer}
             />
-          )}
+          
+            <div className="stage-area" ref={stageRef}>
+              {selectedFormId !== null && stageSize.width > 0 && stageSize.height > 0 && (
+                <StageCanvas
+                  show={show}
+                  formationId={selectedFormId}
+                  width={stageSize.width}
+                  height={stageSize.height}
+                  transitionMs={transitionMs}
+                  selectedDancerIds={selectedDancerIds}
+                  onSelectDancers={setSelectedDancerIds}
+                  onMoveDancers={moveDancers}
+                  onRemoveDancer={removeDancer}
+                  onUpdateDancer={updateDancer}
+                />
+              )}
+            </div>
+          </div>
+      
+          <div className="formation-strip">
+            <FormationStrip
+              show={show}
+              selectedFormId={selectedFormId}
+              onSelect={(id) => selectFormation(id)}
+              onAppend={appendFormation}
+              onInsert={insertFormation}
+              onRemove={removeFormation}
+              onUpdate={updateFormation}
+              onMove={moveFormation}
+            />
+          </div>
+        </>
+      ): (
+        <div className="editor-body">
+          <StageSettingsPanel show={show} onChange={updateShow} />
+          <div className="stage-area">
+            <StageView show={show} />
+          </div>
         </div>
-      </div>
-  
-      <div className="formation-strip">
-        <FormationStrip
-          show={show}
-          selectedFormId={selectedFormId}
-          onSelect={(id) => selectFormation(id)}
-          onAppend={appendFormation}
-          onInsert={insertFormation}
-          onRemove={removeFormation}
-          onUpdate={updateFormation}
-          onMove={moveFormation}
-        />
-      </div>
+      )}
     </div>
   );
 }

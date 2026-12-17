@@ -4,10 +4,12 @@ type NumberFieldProps = {
   value: number;
   onCommit: (value: number) => void;
   min?: number;
+  max?: number;
+  integer?: boolean;
   autoFocus?: boolean;
 };
 
-function NumberField({ value, onCommit, min = 0, autoFocus }: NumberFieldProps) {
+function NumberField({ value, onCommit, min = 0, max = Infinity, integer = false, autoFocus }: NumberFieldProps) {
   const [draft, setDraft] = useState(String(value));
   const cancelledRef = useRef(false);
 
@@ -22,7 +24,13 @@ function NumberField({ value, onCommit, min = 0, autoFocus }: NumberFieldProps) 
       return;
     }
     const parsed = Number(draft);
-    if (draft.trim() === "" || !Number.isFinite(parsed) || parsed < min) {
+    if (
+      draft.trim() === "" ||
+      !Number.isFinite(parsed) ||
+      parsed < min ||
+      parsed > max ||
+      (integer && !Number.isInteger(parsed))
+    ) {
       setDraft(String(value));
       return;
     }
