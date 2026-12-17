@@ -5,6 +5,10 @@ export const DEFAULT_DANCER_NAME = "PANDA"
 export const DEFAULT_STAGE_WIDTH_FT = 40;
 export const DEFAULT_STAGE_DEPTH_FT = 25;
 
+export const DEFAULT_WIDTH_SECTIONS = 10;
+export const DEFAULT_DEPTH_SECTIONS = 4;
+export const SUBSECTIONS_PER_SECTION = 4;
+
 export const DANCER_COLOR_PRESETS = [
   { name: "Red", value: "#e63946" },
   { name: "Pink", value: "#ff69b4" },

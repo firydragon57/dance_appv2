@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Stage, Layer, Rect, Circle, Group, Text } from "react-konva";
-import { computeView, stageToPixels, pixelsToStage, lerpPosition, easeInOut, padArea, allowedArea } from "../model/stage";
+import { Stage, Layer, Rect, Circle, Group, Text, Line } from "react-konva";
+import { computeView, stageToPixels, pixelsToStage, lerpPosition, easeInOut, padArea, allowedArea, gridLines } from "../model/stage";
 import ContextMenu from "../components/ContextMenu";
 import type { Show, FormationId, DancerId, Position, Dancer } from "../model/types";
 import ColorPicker from "../components/ColorPicker";
 import RenameField from "../components/RenameField";
 import { toggleInSelection } from "../model/selection";
+import { SUBSECTIONS_PER_SECTION } from "../model/defaults";
 
 type StageCanvasProps = {
   show: Show;
@@ -60,6 +61,11 @@ const LABEL_WIDTH_PX = 80;
 const LABEL_FONT_SIZE_PX = 13;
 const VIEW_PADDING_FT = 1;
 
+const GRID_MAJOR_COLOR = "#5a5a5a";
+const GRID_MINOR_COLOR = "#3a3a3a";
+const STAGE_LABEL_FONT_PX = 15;
+const STAGE_LABEL_COLOR = "#8a8a8a";
+
 function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancers, onRemoveDancer, onUpdateDancer, transitionMs }: StageCanvasProps) {
   
   const area = allowedArea(show.stageWidth, show.stageDepth);
@@ -86,6 +92,18 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
       displayed[dancer.id] = anim && start ? lerpPosition(start, target, easeInOut(anim.t)) : target;
     }
   }
+
+  const grid = gridLines(
+    show.stageWidth,
+    show.stageDepth,
+    show.widthSections,
+    show.depthSections,
+    SUBSECTIONS_PER_SECTION
+  );
+  const stageTop = corner.y;
+  const stageBottom = corner.y + show.stageDepth * view.scale;
+  const stageLeft = corner.x;
+  const stageRight = corner.x + show.stageWidth * view.scale;
 
   useEffect(() => {
     if (!menu) return;
@@ -240,6 +258,45 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
             height={show.stageDepth * view.scale}
             stroke="#888"
           />
+          <Group listening={false}>
+            {grid.minorX.map((ft) => {
+              const x = corner.x + ft * view.scale;
+              return <Line key={`mx${ft}`} points={[x, stageTop, x, stageBottom]} stroke={GRID_MINOR_COLOR} strokeWidth={1} />;
+            })}
+            {grid.minorY.map((ft) => {
+              const y = corner.y + ft * view.scale;
+              return <Line key={`my${ft}`} points={[stageLeft, y, stageRight, y]} stroke={GRID_MINOR_COLOR} strokeWidth={1} />;
+            })}
+            {grid.majorX.map((ft) => {
+              const x = corner.x + ft * view.scale;
+              return <Line key={`MX${ft}`} points={[x, stageTop, x, stageBottom]} stroke={GRID_MAJOR_COLOR} strokeWidth={1} />;
+            })}
+            {grid.majorY.map((ft) => {
+              const y = corner.y + ft * view.scale;
+              return <Line key={`MY${ft}`} points={[stageLeft, y, stageRight, y]} stroke={GRID_MAJOR_COLOR} strokeWidth={1} />;
+            })}
+          
+            <Text
+              text="FRONTSTAGE"
+              x={stageLeft}
+              y={stageTop - STAGE_LABEL_FONT_PX - 4}
+              width={stageRight - stageLeft}
+              align="center"
+              fontSize={STAGE_LABEL_FONT_PX}
+              letterSpacing={2}
+              fill={STAGE_LABEL_COLOR}
+            />
+            <Text
+              text="BACKSTAGE"
+              x={stageLeft}
+              y={stageBottom + 4}
+              width={stageRight - stageLeft}
+              align="center"
+              fontSize={STAGE_LABEL_FONT_PX}
+              letterSpacing={2}
+              fill={STAGE_LABEL_COLOR}
+            />
+          </Group>
           {currForm && show.dancers.map(dancer => {
             const base = displayed[dancer.id];
             if (base === undefined) return null;

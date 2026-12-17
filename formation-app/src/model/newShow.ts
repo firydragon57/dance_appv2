@@ -3,12 +3,17 @@ import {
   DEFAULT_DANCER_NAME, DEFAULT_DANCER_COLOR, DEFAULT_TRANSITION_SECS, DEFAULT_HOLD_SECS
 } from "./defaults";
 
-export function createShow(
-  name: string,
-  stageWidth: number,
-  stageDepth: number,
-  dancerCount: number
-): Show {
+export type NewShowOptions = {
+  name: string;
+  stageWidth: number;
+  stageDepth: number;
+  dancerCount: number;
+  widthSections: number;
+  depthSections: number;
+};
+
+export function createShow(opts: NewShowOptions): Show {
+  const { name, stageWidth, stageDepth, dancerCount, widthSections, depthSections } = opts;
   const dancers: Dancer[] = Array.from({ length: dancerCount }, (_, i) => ({
     id: i + 1,
     name: DEFAULT_DANCER_NAME,
@@ -33,6 +38,8 @@ export function createShow(
     name,
     stageWidth,
     stageDepth,
+    widthSections,
+    depthSections,
     dancers,
     formations: [firstFormation],
     nextDancerId: dancerCount + 1,

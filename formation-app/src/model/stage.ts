@@ -5,6 +5,40 @@ export type View = {
   scale: number;
   offsetX: number;
   offsetY: number;
+};
+
+export type GridLines = {
+  majorX: number[]; // x positions (feet) of vertical section lines
+  majorY: number[]; // y positions (feet) of horizontal section lines
+  minorX: number[]; // subsection lines
+  minorY: number[];
+};
+
+function axisLines(length: number, sections: number, subdivisions: number) {
+  const major: number[] = [];
+  const minor: number[] = [];
+  if (sections <= 0) return { major, minor };
+
+  const steps = sections * subdivisions;
+  const step = length / steps;
+  // interior lines only: 0 and `length` are the stage's own edges
+  for (let i = 1; i < steps; i++) {
+    if (i % subdivisions === 0) major.push(i * step);
+    else minor.push(i * step);
+  }
+  return { major, minor };
+}
+
+export function gridLines(
+  stageWidth: number,
+  stageDepth: number,
+  widthSections: number,
+  depthSections: number,
+  subdivisions: number
+): GridLines {
+  const x = axisLines(stageWidth, widthSections, subdivisions);
+  const y = axisLines(stageDepth, depthSections, subdivisions);
+  return { majorX: x.major, minorX: x.minor, majorY: y.major, minorY: y.minor };
 }
 
 export const WING_WIDTH_FT = 8;

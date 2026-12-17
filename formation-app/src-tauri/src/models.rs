@@ -18,12 +18,10 @@ pub struct Dancer {
     pub color: String, // hex number for color
 }
 
-fn default_transition_secs() -> f32 {
-    2.0
-}
-fn default_hold_secs() -> f32 {
-    2.0
-}
+fn default_width_sections() -> u32 { 10 }
+fn default_depth_sections() -> u32 { 4 }
+fn default_transition_secs() -> f32 { 2.0 }
+fn default_hold_secs() -> f32 { 2.0 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -44,6 +42,10 @@ pub struct Show {
     pub name: String,
     pub stage_width: f32,
     pub stage_depth: f32,
+    #[serde(default = "default_width_sections")]
+    pub width_sections: u32,
+    #[serde(default = "default_depth_sections")]
+    pub depth_sections: u32,
     pub dancers: Vec<Dancer>,
     pub formations: Vec<Formation>,
     pub next_dancer_id: DancerId,

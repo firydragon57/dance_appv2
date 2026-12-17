@@ -29,6 +29,8 @@ export type Show = {
   name: string;
   stageWidth: number;
   stageDepth: number;
+  widthSections: number;
+  depthSections: number;
   dancers: Dancer[];
   formations: Formation[];
   nextDancerId: DancerId;

@@ -36,7 +36,7 @@ function Home({ onOpen }: HomeProps) {
       const name = values.name.trim() || untitledName(
         (entries ?? []).map(e => e.show.name)
       );
-      const show = createShow(name, values.stageWidth, values.stageDepth, values.dancerCount);
+      const show = createShow({ ...values, name });
       const path = await saveToLibrary(show);
 
       setShowForm(false);
