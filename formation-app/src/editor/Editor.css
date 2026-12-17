@@ -74,6 +74,18 @@
   text-overflow: ellipsis;
 }
 
+.show-title-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.show-title .editable-text-input {
+  width: 100%;
+  min-width: 160px;
+}
+
 .save-status {
   color: var(--color-text-muted);
   font-size: 0.85rem;

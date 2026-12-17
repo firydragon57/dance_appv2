@@ -11,6 +11,7 @@ import DancerPanel from "./DancerPanel";
 import { moveItem } from "../model/array";
 import StageView from "./StageView";
 import StageSettingsPanel from "./StageSettingsPanel";
+import EditableText from "../components/EditableText";
 
 const ARROW_TRANSITION_MS = 300;
 const AUTOSAVE_DELAY_MS = 1000;
@@ -192,6 +193,10 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip }: EditorPro
     };
     commit(newShow, selectedFormId);
   }
+
+  function renameShow(name: string) {
+    commit({ ...show, name }, selectedFormId);
+  }
   
   function updateShow(changes: Partial<StageSettings>) {
     const newWidth = changes.stageWidth ?? show.stageWidth;
@@ -364,7 +369,9 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip }: EditorPro
       <header className="editor-header">
         <div className="header-group header-left">
           <button className="icon-button" onClick={handleClose} aria-label="Back to home">←</button>
-          <h1 className="show-title">{show.name}</h1>
+          <h1 className="show-title">
+            <EditableText value={show.name} onCommit={renameShow} className="show-title-text" />
+          </h1>
           <div className="tab-toggle" role="tablist">
             <button
               role="tab"
