@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import type { Formation, GroupId } from "../model/types";
 import EditableText from "../components/EditableText";
 import { slotToIndex } from "../model/array";
@@ -19,6 +19,26 @@ const DRAG_THRESHOLD_PX = 4;
 function CascadePanel({ formation, highlightedId, onHighlight, onAdd, onRename, onDelete, onMove }: CascadePanelProps) {
   const [drag, setDrag] = useState<DragState | null>(null);
   const rowRefs = useRef<(HTMLLIElement | null)[]>([]);
+
+  useEffect(() => {
+    if (highlightedId === null) return;
+    const clear = (e: MouseEvent) => {
+      const fromStage = e.composedPath().some(
+        (el) => el instanceof Element && el.classList.contains("stage-area")
+      );
+      if (fromStage) return;
+      onHighlight(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onHighlight(null);
+    };
+    window.addEventListener("click", clear);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("click", clear);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [highlightedId]);
 
   if (!formation) return null;
   const groups = formation.groups;
@@ -50,7 +70,10 @@ function CascadePanel({ formation, highlightedId, onHighlight, onAdd, onRename, 
               drag?.active && drag.slot === i ? "drop-before" : "",
               drag?.active && drag.slot === groups.length && i === groups.length - 1 ? "drop-after" : "",
             ].join(" ")}
-            onClick={() => onHighlight(g.id === highlightedId ? null : g.id)}
+            onClick={(e) => { 
+              e.stopPropagation();
+              onHighlight(g.id === highlightedId ? null : g.id);
+            }}
           >
             <span
               className="group-handle"
@@ -96,7 +119,15 @@ function CascadePanel({ formation, highlightedId, onHighlight, onAdd, onRename, 
         ))}
       </ul>
   
-      <button className="panel-add" onClick={onAdd}>+ Add group</button>
+      <button
+        className="panel-add"
+        onClick={(e) => {
+          e.stopPropagation();
+          onAdd();
+        }}
+      >
+        + Add group
+      </button>
     </>
   );
 }

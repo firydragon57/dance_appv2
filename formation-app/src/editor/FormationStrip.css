@@ -61,6 +61,28 @@
   border-radius: 6px;
   overflow: hidden;
   background: var(--color-surface-2);
+  position: relative;
+}
+
+.strip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.strip-cascade-icon {
+  flex-shrink: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--color-red);
+  color: var(--color-white);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
 }
 
 .strip-name {

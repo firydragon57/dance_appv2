@@ -145,15 +145,26 @@ function FormationStrip({
                 setMenu({ kind: "card", index: i, x: e.clientX, y: e.clientY });
               }}
             >
-              <label className="strip-hold">
-                Hold
-                <NumberField
-                  key={`h-${f.id}`}
-                  value={f.holdSecs}
-                  onCommit={(v) => onUpdate(f.id, { holdSecs: v })}
-                />
-                s
-              </label>
+              <div className="strip-top">
+                <label className="strip-hold">
+                  Hold
+                  <NumberField
+                    key={`h-${f.id}`}
+                    value={f.holdSecs}
+                    onCommit={(v) => onUpdate(f.id, { holdSecs: v })}
+                  />
+                  s
+                </label>
+                {f.groups.length > 0 && (
+                  <span
+                    className="strip-cascade-icon"
+                    title={`Cascade: ${f.groups.length} group${f.groups.length === 1 ? "" : "s"}`}
+                    aria-label="Has cascade"
+                  >
+                    ⋯
+                  </span>
+                )}
+              </div>
   
               <button
                 className="strip-select" onClick={() => onSelect(f.id)}

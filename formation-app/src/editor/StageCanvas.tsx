@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Stage, Layer, Rect, Circle, Group, Text, Line } from "react-konva";
 import { computeView, stageToPixels, pixelsToStage, lerpPosition, easeInOut, padArea, allowedArea, snapToGrid, rectToPixels } from "../model/stage";
 import ContextMenu from "../components/ContextMenu";
-import type { Show, FormationId, DancerId, Position, Dancer } from "../model/types";
+import type { Show, FormationId, DancerId, Position, Dancer, GroupId, CascadeGroup } from "../model/types";
 import ColorPicker from "../components/ColorPicker";
 import RenameField from "../components/RenameField";
 import { toggleInSelection } from "../model/selection";
@@ -25,11 +25,14 @@ type StageCanvasProps = {
   transitionMs: number;
   flipped: boolean;
   isPlaying: boolean;
+  groups: CascadeGroup[];
+  onSetGroup: (dancerIds: DancerId[], groupId: GroupId | null) => void;
+  highlightedGroupId: GroupId | null;
 }
 
 type ContextMenuState =
   | { kind: "dancer"; dancerId: DancerId; x: number; y: number; mode: "actions" | "color" }
-  | { kind: "group"; x: number; y: number };
+  | { kind: "group"; x: number; y: number; mode: "actions" | "assign" };
 
 type AnimState = {
   from: Record<DancerId, Position>;
@@ -78,7 +81,7 @@ const LABEL_WIDTH_PX = 80;
 const LABEL_FONT_SIZE_PX = 13;
 const VIEW_PADDING_FT = 1;
 
-function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancers, onRemoveDancer, onUpdateDancer, transitionMs, flipped, isPlaying }: StageCanvasProps) {
+function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancers, onRemoveDancer, onUpdateDancer, transitionMs, flipped, isPlaying, groups, onSetGroup, highlightedGroupId }: StageCanvasProps) {
   
   const area = allowedArea(show.stageWidth, show.stageDepth);
   const view = computeView(padArea(area, VIEW_PADDING_FT), width, height, "contain", flipped);
@@ -321,6 +324,11 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
     setRotate(null);
   }
 
+  function isDimmed(id: DancerId): boolean {
+    if (highlightedGroupId === null || !currForm) return false;
+    return currForm.groupOf[id] !== highlightedGroupId;
+  }
+
   return (
     <div className="stage-canvas" style={{ width, height }}>
       <Stage
@@ -385,7 +393,7 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
         onContextMenu={(e) => {
           e.evt.preventDefault();
           if (selectedDancerIds.length >= 2) {
-            setMenu({ kind: "group", x: e.evt.clientX, y: e.evt.clientY });
+            setMenu({ kind: "group", x: e.evt.clientX, y: e.evt.clientY, mode: "actions" });
           }
         }}
       >
@@ -458,7 +466,7 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
                   e.evt.preventDefault();
                   e.cancelBubble = true;
                   if (selectedDancerIds.length >= 2 && selectedDancerIds.includes(dancer.id)) {
-                    setMenu({ kind: "group", x: e.evt.clientX, y: e.evt.clientY });
+                    setMenu({ kind: "group", x: e.evt.clientX, y: e.evt.clientY, mode: "actions" });
                     return;
                   }
                   if (!selectedDancerIds.includes(dancer.id)) onSelectDancers([dancer.id]);
@@ -467,6 +475,7 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
                 onMouseDown={(e) => {
                   e.cancelBubble = true;
                 }}
+                opacity={isDimmed(dancer.id) ? 0.2 : 1}
               >
                 <Circle
                   x={0}
@@ -601,16 +610,35 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
         </ContextMenu>
       )}
       {menu?.kind === "group" && (
-        <ContextMenu x={menu.x} y={menu.y}>
-          <button onClick={() => { enterRotate(); setMenu(null); }}>
-            Rotate
-          </button>
-          <button onClick={() => { mirrorSelection("selection"); setMenu(null); }}>
-            Mirror in place
-          </button>
-          <button onClick={() => { mirrorSelection("center"); setMenu(null); }}>
-            Mirror across center stage
-          </button>
+        <ContextMenu key={menu.mode} x={menu.x} y={menu.y}>
+          {menu.mode === "actions" ? (
+            <>
+              <button onClick={() => { enterRotate(); setMenu(null); }}>Rotate</button>
+              <button onClick={() => { mirrorSelection("selection"); setMenu(null); }}>Mirror in place</button>
+              <button onClick={() => { mirrorSelection("center"); setMenu(null); }}>Mirror across center stage</button>
+              <button
+                disabled={groups.length === 0}
+                title={groups.length === 0 ? "Add groups in the Cascade tab first" : undefined}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMenu({ ...menu, mode: "assign" });
+                }}
+              >
+                Assign to group…
+              </button>
+            </>
+          ) : (
+            <>
+              {groups.map((g, i) => (
+                <button key={g.id} onClick={() => { onSetGroup(selectedDancerIds, g.id); setMenu(null); }}>
+                  {i + 1}. {g.name}
+                </button>
+              ))}
+              <button onClick={() => { onSetGroup(selectedDancerIds, null); setMenu(null); }}>
+                None
+              </button>
+            </>
+          )}
         </ContextMenu>
       )}
     </div>

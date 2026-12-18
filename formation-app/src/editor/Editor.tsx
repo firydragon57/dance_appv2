@@ -72,6 +72,9 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
   const activeGroupId =
     currentFormation?.groups.some((g) => g.id === highlightedGroupId) ? highlightedGroupId : null;
 
+  const stageGroupId =
+    isPanelOpen && sidebarTab === "cascade" && !isPlaying ? activeGroupId : null;
+
   function selectFormation(id: FormationId | null, ms = 0) {
     setIsPlaying(false);
     setTransitionMs(ms);
@@ -231,6 +234,7 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
     changeCurrentFormation((f) => ({ groups: [...f.groups, group] }), {
       nextGroupId: show.nextGroupId + 1,
     });
+    setHighlightedGroupId(group.id);
   }
   
   function renameGroup(id: GroupId, name: string) {
@@ -253,13 +257,24 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
     changeCurrentFormation((f) => ({ groups: moveItem(f.groups, from, to) }));
   }
 
-  function setDancerGroup(dancerId: DancerId, groupId: GroupId | null) {
+  function setDancersGroup(dancerIds: DancerId[], groupId: GroupId | null) {
     changeCurrentFormation((f) => {
       const groupOf = { ...f.groupOf };
-      if (groupId === null) delete groupOf[dancerId];
-      else groupOf[dancerId] = groupId;
+      for (const id of dancerIds) {
+        if (groupId === null) delete groupOf[id];
+        else groupOf[id] = groupId;
+      }
       return { groupOf };
     });
+  }
+
+  function highlightGroup(id: GroupId | null) {
+    setHighlightedGroupId(id);
+    if (id === null || !currentFormation) return;
+    const members = show.dancers
+      .map((d) => d.id)
+      .filter((dancerId) => currentFormation.groupOf[dancerId] === id);
+    setSelectedDancerIds(members);
   }
 
   function renameShow(name: string) {
@@ -541,7 +556,7 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
                   show={show}
                   groups={currentFormation?.groups ?? []}
                   groupOf={currentFormation?.groupOf ?? {}}
-                  onSetGroup={setDancerGroup}
+                  onSetGroup={(id, groupId) => setDancersGroup([id], groupId)}
                   selectedDancerIds={selectedDancerIds}
                   onSelectDancers={setSelectedDancerIds}
                   onUpdate={updateDancer}
@@ -552,7 +567,7 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
                 <CascadePanel
                   formation={currentFormation}
                   highlightedId={activeGroupId}
-                  onHighlight={setHighlightedGroupId}
+                  onHighlight={highlightGroup}
                   onAdd={addGroup}
                   onRename={renameGroup}
                   onDelete={deleteGroup}
@@ -576,6 +591,9 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
                   onUpdateDancer={updateDancer}
                   flipped={flipped}
                   isPlaying={isPlaying}
+                  groups={currentFormation?.groups ?? []}
+                  onSetGroup={setDancersGroup}
+                  highlightedGroupId={stageGroupId}
                 />
               )}
             </div>
