@@ -6,6 +6,7 @@ import StagePreview from "./StagePreview";
 import NewShowForm, { type NewShowValues } from "./NewShowForm";
 import "./Home.css";
 import { createShow, untitledName } from "../model/newShow";
+import { exportShow } from "../model/exportShow";
 import RenameField from "../components/RenameField";
 import logo from "../assets/nakhraas-03.png"
 
@@ -173,6 +174,14 @@ function Home({ onOpen }: HomeProps) {
                           }}
                         >
                           Rename
+                        </button>
+                        <button
+                          onClick={() => {
+                            setMenuPath(null);
+                            exportShow(entry.show);
+                          }}
+                        >
+                          Export…
                         </button>
                         <button
                           className="danger"

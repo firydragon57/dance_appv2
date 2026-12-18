@@ -15,6 +15,7 @@ import StageView from "./StageView";
 import StageSettingsPanel from "./StageSettingsPanel";
 import EditableText from "../components/EditableText";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { exportShow } from "../model/exportShow";
 
 const ARROW_TRANSITION_MS = 300;
 const AUTOSAVE_DELAY_MS = 1000;
@@ -538,6 +539,14 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
             aria-pressed={flipped}
           >
             ⟲
+          </button>
+          <button
+            className="icon-button"
+            onClick={() => exportShow(show)}
+            title="Export show…"
+            aria-label="Export show"
+          >
+            ⤓
           </button>
           <span className={saveFailed ? "save-status save-status-error" : "save-status"}>
             {saveLabel}
