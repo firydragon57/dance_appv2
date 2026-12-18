@@ -206,3 +206,33 @@
   font-size: 0.85rem;
   color: var(--color-text-muted);
 }
+
+.dancer-group {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 90px;
+  padding: 2px 4px;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--color-white);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.sidebar-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 5;
+  touch-action: none;
+}
+
+.sidebar-resizer:hover,
+.dancer-panel.resizing .sidebar-resizer {
+  background: var(--color-red);
+  opacity: 0.5;
+}

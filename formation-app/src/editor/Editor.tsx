@@ -19,6 +19,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 const ARROW_TRANSITION_MS = 300;
 const AUTOSAVE_DELAY_MS = 1000;
 
+const SIDEBAR_DEFAULT_WIDTH = 240;
+
 type HistoryEntry = {
   show: Show;
   selectedFormId: FormationId | null;
@@ -51,6 +53,7 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
   const [savedShow, setSavedShow] = useState<Show>(initialShow);
   const [saveFailed, setSaveFailed] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(true);
+  const [sidebarWidth, setSidebarWidth] = useState(SIDEBAR_DEFAULT_WIDTH);
   const [selectedDancerIds, setSelectedDancerIds] = useState<DancerId[]>([]);
   const [activeTab, setActiveTab] = useState<"formations" | "stage">("formations");
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("dancers");
@@ -250,6 +253,15 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
     changeCurrentFormation((f) => ({ groups: moveItem(f.groups, from, to) }));
   }
 
+  function setDancerGroup(dancerId: DancerId, groupId: GroupId | null) {
+    changeCurrentFormation((f) => {
+      const groupOf = { ...f.groupOf };
+      if (groupId === null) delete groupOf[dancerId];
+      else groupOf[dancerId] = groupId;
+      return { groupOf };
+    });
+  }
+
   function renameShow(name: string) {
     commit({ ...show, name }, selectedFormId);
   }
@@ -404,6 +416,12 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
 
       if (activeTab === "stage") return;
 
+      if (event.key === "Tab" && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        setIsPanelOpen((open) => !open);
+        return;
+      }
+
       if (event.metaKey && event.key.toLowerCase() === "a") {
         event.preventDefault();
         setSelectedDancerIds(show.dancers.map((d) => d.id));
@@ -511,12 +529,19 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
             <Sidebar
               isOpen={isPanelOpen}
               onToggle={() => setIsPanelOpen((open) => !open)}
+              onOpen={() => setIsPanelOpen(true)}
+              width={sidebarWidth}
+              onWidthChange={setSidebarWidth}
+              onCollapse={() => setIsPanelOpen(false)}
               tab={sidebarTab}
               onTabChange={setSidebarTab}
             >
               {sidebarTab === "dancers" ? (
                 <DancerList
                   show={show}
+                  groups={currentFormation?.groups ?? []}
+                  groupOf={currentFormation?.groupOf ?? {}}
+                  onSetGroup={setDancerGroup}
                   selectedDancerIds={selectedDancerIds}
                   onSelectDancers={setSelectedDancerIds}
                   onUpdate={updateDancer}

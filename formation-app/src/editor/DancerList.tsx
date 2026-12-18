@@ -1,4 +1,4 @@
-import type { Show, DancerId, Dancer } from "../model/types";
+import type { Show, DancerId, Dancer, CascadeGroup, GroupId } from "../model/types";
 import { useEffect, useState, useRef } from "react";
 import { toggleInSelection, rangeSelection } from "../model/selection";
 import EditableText from "../components/EditableText";
@@ -8,6 +8,9 @@ import "./DancerPanel.css";
 
 type DancerListProps = {
   show: Show;
+  groups: CascadeGroup[];
+  groupOf: Record<DancerId, GroupId>;
+  onSetGroup: (dancerId: DancerId, groupId: GroupId | null) => void;
   selectedDancerIds: DancerId[];
   onSelectDancers: (ids: DancerId[]) => void;
   onUpdate: (id: DancerId, changes: Partial<Omit<Dancer, "id">>) => void;
@@ -17,7 +20,7 @@ type DancerListProps = {
 
 type PickerState = { dancerId: DancerId; x: number; y: number };
 
-function DancerList({ show, selectedDancerIds, onSelectDancers, onUpdate, onRemove, onAdd }: DancerListProps) {
+function DancerList({ show, groups, groupOf, onSetGroup, selectedDancerIds, onSelectDancers, onUpdate, onRemove, onAdd }: DancerListProps) {
   const [picker, setPicker] = useState<PickerState | null>(null);
   
   const anchorRef = useRef<DancerId | null>(null);
@@ -72,6 +75,22 @@ function DancerList({ show, selectedDancerIds, onSelectDancers, onUpdate, onRemo
               value={d.name}
               onCommit={(name) => onUpdate(d.id, { name })}
             />
+            {groups.length > 0 && (
+              <select
+                className="dancer-group"
+                value={groupOf[d.id] ?? ""}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => onSetGroup(d.id, e.target.value === "" ? null : Number(e.target.value))}
+                aria-label={`Group for ${d.name}`}
+              >
+                <option value="">None</option>
+                {groups.map((g, i) => (
+                  <option key={g.id} value={g.id}>
+                    {i + 1}. {g.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <button
               className="dancer-remove"
               aria-label={`Remove ${d.name}`}
