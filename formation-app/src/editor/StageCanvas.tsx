@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Stage, Layer, Rect, Circle, Group, Text } from "react-konva";
+import { Stage, Layer, Rect, Circle, Group, Text, Line } from "react-konva";
 import { computeView, stageToPixels, pixelsToStage, lerpPosition, easeInOut, padArea, allowedArea, snapToGrid, rectToPixels } from "../model/stage";
 import ContextMenu from "../components/ContextMenu";
 import type { Show, FormationId, DancerId, Position, Dancer } from "../model/types";
@@ -10,7 +10,7 @@ import { SUBSECTIONS_PER_SECTION } from "../model/defaults";
 import StageGrid from "./StageGrid";
 import PathsLayer, { type PathSpec } from "./PathsLayer";
 import { previousFormation, samePosition } from "../model/paths";
-import { centroid, insideArea, mirrorX } from "../model/transform";
+import { centroid, insideArea, mirrorX, rotateAround } from "../model/transform";
 
 type StageCanvasProps = {
   show: Show;
@@ -46,6 +46,20 @@ type BoxState = {
   additive: boolean;
 };
 
+type RotateState = {
+  ids: DancerId[];
+  start: Record<DancerId, Position>;   // positions when rotate mode began (feet)
+  center: Position;                    // the centroid (feet)
+  radius: number;                      // the handle ring's radius (feet)
+  angle: number;                       // current rotation (radians)
+  handleBase: number;                  // direction (radians) the handle starts in (center)
+  dragging: boolean;
+  grabAngle: number;                   // pointer angle when the drag began
+  grabBase: number;                    // rotation angle when the drag began
+};
+
+const ROTATE_SNAP = Math.PI / 12;      // 15 degrees
+
 type GroupDrag = {
   ids: DancerId[];                     // who's moving
   leaderId: DancerId;                  // the dancer actually being dragged
@@ -77,6 +91,7 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
   const [renamingId, setRenamingId] = useState<DancerId | null>(null);
   const [box, setBox] = useState<BoxState | null>(null);
   const [groupDrag, setGroupDrag] = useState<GroupDrag | null>(null);
+  const [rotate, setRotate] = useState<RotateState | null>(null);
   
   const suppressClickRef = useRef(false);
   const displayedRef = useRef<Record<DancerId, Position>>({});
@@ -95,6 +110,9 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
   function drawPosition(id: DancerId): Position | undefined {
     const base = displayed[id];
     if (base === undefined) return undefined;
+    if (rotate?.ids.includes(id)) {
+        return rotateAround(rotate.start[id], rotate.center, rotate.angle);
+      }
     if (groupDrag?.ids.includes(id)) {
       const s = groupDrag.start[id];
       return { x: s.x + groupDrag.dx, y: s.y + groupDrag.dy };
@@ -177,6 +195,22 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
     };
   }, []);
 
+  useEffect(() => {
+    if (!rotate) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setRotate(null);
+    };
+    const onUp = () => {
+      setRotate((r) => (r?.dragging ? { ...r, dragging: false } : r));
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, [rotate !== null]);
+
   const menuDancer = menu?.kind === "dancer"
     ? show.dancers.find((d) => d.id === menu.dancerId)
     : undefined;
@@ -241,12 +275,59 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
     onMoveDancers(moves);
   }
 
+  function enterRotate() {
+    const ids = selectedDancerIds.filter((id) => displayed[id] !== undefined);
+    if (ids.length < 2) return;
+  
+    const start: Record<DancerId, Position> = {};
+    for (const id of ids) start[id] = displayed[id];
+    const center = centroid(Object.values(start));
+    const farthest = Math.max(
+      ...Object.values(start).map((p) => Math.hypot(p.x - center.x, p.y - center.y))
+    );
+  
+    const stageCenter = { x: show.stageWidth / 2, y: show.stageDepth / 2 };
+    const towardCenter =
+      Math.hypot(stageCenter.x - center.x, stageCenter.y - center.y) < 0.01
+        ? -Math.PI / 2                       // already at center stage: point toward frontstage
+        : Math.atan2(stageCenter.y - center.y, stageCenter.x - center.x);
+    
+    setRotate({
+      ids, start, center,
+      radius: farthest + 1.5,
+      handleBase: towardCenter,
+      angle: 0, dragging: false, grabAngle: 0, grabBase: 0,
+    });
+  }
+  
+  function pointerAngle(stagePos: { x: number; y: number }, center: Position): number {
+    const p = pixelsToStage(stagePos, view);
+    return Math.atan2(p.y - center.y, p.x - center.x);
+  }
+  
+  function rotationFits(r: RotateState, angle: number): boolean {
+    return r.ids.every((id) => insideArea(rotateAround(r.start[id], r.center, angle), area));
+  }
+  
+  function finishRotate() {
+    if (!rotate) return;
+    if (rotate.angle !== 0) {
+      const moves: Record<DancerId, Position> = {};
+      for (const id of rotate.ids) {
+        moves[id] = rotateAround(rotate.start[id], rotate.center, rotate.angle);
+      }
+      onMoveDancers(moves);
+    }
+    setRotate(null);
+  }
+
   return (
     <div className="stage-canvas" style={{ width, height }}>
       <Stage
         width={width}
         height={height}
         onMouseDown={(e) => {
+          if (rotate) return;
           if (e.evt.button !== 0) return;
           const pos = e.target.getStage()?.getPointerPosition();
           if (!pos) return;
@@ -258,6 +339,14 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
           });
         }}
         onMouseMove={(e) => {
+          if (rotate?.dragging) {
+            const pos = e.target.getStage()?.getPointerPosition();
+            if (!pos) return;
+            let angle = rotate.grabBase + (pointerAngle(pos, rotate.center) - rotate.grabAngle);
+            if (shiftRef.current) angle = Math.round(angle / ROTATE_SNAP) * ROTATE_SNAP;
+            if (rotationFits(rotate, angle)) setRotate({ ...rotate, angle });
+            return;
+          }
           if (!box) return;
           const pos = e.target.getStage()?.getPointerPosition();
           if (!pos) return;
@@ -272,11 +361,19 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
           onSelectDancers(next.additive ? [...new Set([...next.base, ...inside])] : inside);
         }}
         onMouseUp={() => {
+          if (rotate?.dragging) {
+            finishRotate();
+            return;
+          }
           if (box?.active) suppressClickRef.current = true;
           setBox(null);
         }}
         onMouseLeave={() => setBox(null)}
         onClick={(e) => {
+          if (rotate) {
+            if (!rotate.dragging) setRotate(null);
+            return;
+          }
           if (suppressClickRef.current) {
             suppressClickRef.current = false;
             return;
@@ -313,7 +410,7 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
                 key={dancer.id}
                 x={posPixels.x}
                 y={posPixels.y}
-                draggable={menu === null && anim === null}
+                draggable={menu === null && anim === null && rotate === null}
                 onClick={(e) => {
                   if (e.evt.button !== 0) return;
                   e.cancelBubble = true;
@@ -393,6 +490,43 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
             );
           })}
         </Layer>
+        {rotate && (() => {
+          const c = stageToPixels(rotate.center, view);
+          const h = stageToPixels(
+            {
+              x: rotate.center.x + rotate.radius * Math.cos(rotate.handleBase + rotate.angle),
+              y: rotate.center.y + rotate.radius * Math.sin(rotate.handleBase + rotate.angle),
+            },
+            view
+          );
+          const ringPx = rotate.radius * view.scale;
+          return (
+            <Layer>
+              <Circle x={c.x} y={c.y} radius={ringPx} stroke="#888" strokeWidth={1} dash={[4, 4]} listening={false} />
+              <Line points={[c.x, c.y, h.x, h.y]} stroke="#c8102e" strokeWidth={1} listening={false} />
+              <Circle x={c.x} y={c.y} radius={4} fill="#c8102e" listening={false} />
+              <Circle
+                x={h.x}
+                y={h.y}
+                radius={9}
+                fill="#c8102e"
+                stroke="#ffffff"
+                strokeWidth={2}
+                onMouseDown={(e) => {
+                  e.cancelBubble = true;
+                  const pos = e.target.getStage()?.getPointerPosition();
+                  if (!pos) return;
+                  setRotate({
+                    ...rotate,
+                    dragging: true,
+                    grabAngle: pointerAngle(pos, rotate.center),
+                    grabBase: rotate.angle,
+                  });
+                }}
+              />
+            </Layer>
+          );
+        })()}
         {box?.active && (
           <Layer listening={false}>
             <Rect
@@ -468,7 +602,7 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
       )}
       {menu?.kind === "group" && (
         <ContextMenu x={menu.x} y={menu.y}>
-          <button onClick={() => { /* part B: enter rotate mode */ setMenu(null); }}>
+          <button onClick={() => { enterRotate(); setMenu(null); }}>
             Rotate
           </button>
           <button onClick={() => { mirrorSelection("selection"); setMenu(null); }}>
