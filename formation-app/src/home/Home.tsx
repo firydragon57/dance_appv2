@@ -11,7 +11,7 @@ import RenameField from "../components/RenameField";
 import logo from "../assets/nakhraas-03.png"
 
 const APP_NAME = "Nakhraas Forms";
-const APP_VERSION = "0.1";
+const APP_VERSION = "0.2.0";
 
 type HomeProps = {
   onOpen: (doc: OpenDoc) => void;
