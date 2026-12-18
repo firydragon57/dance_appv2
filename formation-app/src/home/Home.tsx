@@ -7,6 +7,7 @@ import NewShowForm, { type NewShowValues } from "./NewShowForm";
 import "./Home.css";
 import { createShow, untitledName } from "../model/newShow";
 import RenameField from "../components/RenameField";
+import logo from "../assets/nakhraas-03.png"
 
 const APP_NAME = "Nakhraas Forms";
 const APP_VERSION = "0.1";
@@ -113,7 +114,10 @@ function Home({ onOpen }: HomeProps) {
     <div className="home">
       <header className="home-header">
         <div className="page-width home-header-inner">
-          <h1 className="app-title">{APP_NAME}</h1>
+          <div className="home-brand">
+              <img src={logo} alt="Northeastern Nakhraas logo" className="home-logo" />
+              <h1 className="app-title">{APP_NAME}</h1>
+            </div>
           <button onClick={importShow}>Open other...</button>
         </div>
       </header>

@@ -27,7 +27,7 @@ type StageCanvasProps = {
   isPlaying: boolean;
   groups: CascadeGroup[];
   onSetGroup: (dancerIds: DancerId[], groupId: GroupId | null) => void;
-  litGroupIds: GroupId | null;
+  litGroupIds: GroupId[] | null;
 }
 
 type ContextMenuState =
