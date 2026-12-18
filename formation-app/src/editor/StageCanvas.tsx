@@ -27,7 +27,7 @@ type StageCanvasProps = {
   isPlaying: boolean;
   groups: CascadeGroup[];
   onSetGroup: (dancerIds: DancerId[], groupId: GroupId | null) => void;
-  highlightedGroupId: GroupId | null;
+  litGroupIds: GroupId | null;
 }
 
 type ContextMenuState =
@@ -81,7 +81,7 @@ const LABEL_WIDTH_PX = 80;
 const LABEL_FONT_SIZE_PX = 13;
 const VIEW_PADDING_FT = 1;
 
-function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancers, onRemoveDancer, onUpdateDancer, transitionMs, flipped, isPlaying, groups, onSetGroup, highlightedGroupId }: StageCanvasProps) {
+function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSelectDancers, onMoveDancers, onRemoveDancer, onUpdateDancer, transitionMs, flipped, isPlaying, groups, onSetGroup, litGroupIds }: StageCanvasProps) {
   
   const area = allowedArea(show.stageWidth, show.stageDepth);
   const view = computeView(padArea(area, VIEW_PADDING_FT), width, height, "contain", flipped);
@@ -325,8 +325,9 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
   }
 
   function isDimmed(id: DancerId): boolean {
-    if (highlightedGroupId === null || !currForm) return false;
-    return currForm.groupOf[id] !== highlightedGroupId;
+    if (litGroupIds === null || !currForm) return false;
+    const group = currForm.groupOf[id];
+    return group === undefined || !litGroupIds.includes(group);
   }
 
   return (

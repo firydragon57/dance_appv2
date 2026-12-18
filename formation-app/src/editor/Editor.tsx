@@ -58,6 +58,7 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
   const [activeTab, setActiveTab] = useState<"formations" | "stage">("formations");
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("dancers");
   const [highlightedGroupId, setHighlightedGroupId] = useState<GroupId | null>(null);
+  const [revealed, setRevealed] = useState<number | null>(null);
   
   const { ref: stageRef, size: stageSize } = useElementSize<HTMLDivElement>();
 
@@ -72,8 +73,17 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
   const activeGroupId =
     currentFormation?.groups.some((g) => g.id === highlightedGroupId) ? highlightedGroupId : null;
 
-  const stageGroupId =
+  const manualGroupId =
     isPanelOpen && sidebarTab === "cascade" && !isPlaying ? activeGroupId : null;
+  
+  const litGroupIds: GroupId[] | null =
+    isPlaying
+      ? revealed === null || !currentFormation
+        ? null
+        : currentFormation.groups.slice(0, revealed).map((g) => g.id)
+      : manualGroupId !== null
+        ? [manualGroupId]
+        : null;
 
   function selectFormation(id: FormationId | null, ms = 0) {
     setIsPlaying(false);
@@ -475,6 +485,22 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
     };
   }, []);
 
+  useEffect(() => {
+    setRevealed(null);
+    if (!isPlaying || !currentFormation || currentFormation.groups.length === 0) return;
+  
+    const n = currentFormation.groups.length;
+    const interval = (currentFormation.holdSecs * 1000) / (n + 1);
+    const timers: number[] = [];
+  
+    timers.push(window.setTimeout(() => setRevealed(0), transitionMs));
+    for (let k = 1; k <= n; k++) {
+      timers.push(window.setTimeout(() => setRevealed(k), transitionMs + k * interval));
+    }
+  
+    return () => timers.forEach((t) => clearTimeout(t));
+  }, [isPlaying, selectedFormId]);
+
   return (
     <div className="editor">
       <header className="editor-header">
@@ -593,7 +619,7 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
                   isPlaying={isPlaying}
                   groups={currentFormation?.groups ?? []}
                   onSetGroup={setDancersGroup}
-                  highlightedGroupId={stageGroupId}
+                  litGroupIds={litGroupIds}
                 />
               )}
             </div>
