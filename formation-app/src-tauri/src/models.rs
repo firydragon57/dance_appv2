@@ -3,6 +3,7 @@ use std::collections::HashMap;
 
 pub type DancerId = u32;
 pub type FormationId = u32;
+pub type GroupId = u32;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct Position {
@@ -22,6 +23,7 @@ fn default_width_sections() -> u32 { 10 }
 fn default_depth_sections() -> u32 { 4 }
 fn default_transition_secs() -> f32 { 2.0 }
 fn default_hold_secs() -> f32 { 2.0 }
+fn default_next_group_id() -> u32 { 1 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -33,6 +35,10 @@ pub struct Formation {
     pub transition_secs: f32,
     #[serde(default = "default_hold_secs")]
     pub hold_secs: f32,
+    #[serde(default)]
+    pub groups: Vec<CascadeGroup>,
+    #[serde(default)]
+    pub group_of: HashMap<DancerId, GroupId>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -50,4 +56,12 @@ pub struct Show {
     pub formations: Vec<Formation>,
     pub next_dancer_id: DancerId,
     pub next_formation_id: FormationId,
+    #[serde(default = "default_next_group_id")]
+    pub next_group_id: GroupId,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CascadeGroup {
+    pub id: GroupId,
+    pub name: String,
 }

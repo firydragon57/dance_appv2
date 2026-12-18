@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Show, Formation, FormationId, DancerId, Position, Dancer } from "../model/types";
+import type { Show, Formation, FormationId, DancerId, Position, Dancer, GroupId, CascadeGroup } from "../model/types";
 import StageCanvas from "./StageCanvas";
 import { wingSlotPosition } from "../model/stage";
 import { DEFAULT_DANCER_COLOR, DEFAULT_DANCER_NAME, DEFAULT_HOLD_SECS, DEFAULT_TRANSITION_SECS } from "../model/defaults";
 import { useElementSize } from "../hooks/useElementSize";
 import "./Editor.css";
 import FormationStrip from "./FormationStrip";
-import DancerPanel from "./DancerPanel";
+import Sidebar, { type SidebarTab } from "./Sidebar";
+import DancerList from "./DancerList";
+import CascadePanel from "./CascadePanel";
 import { moveItem } from "../model/array";
 import StageView from "./StageView";
 import StageSettingsPanel from "./StageSettingsPanel";
@@ -51,6 +53,8 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
   const [isPanelOpen, setIsPanelOpen] = useState(true);
   const [selectedDancerIds, setSelectedDancerIds] = useState<DancerId[]>([]);
   const [activeTab, setActiveTab] = useState<"formations" | "stage">("formations");
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>("dancers");
+  const [highlightedGroupId, setHighlightedGroupId] = useState<GroupId | null>(null);
   
   const { ref: stageRef, size: stageSize } = useElementSize<HTMLDivElement>();
 
@@ -61,6 +65,9 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
   latestRef.current = { show, path, isDirty };
 
   const currentIndex = show ? show.formations.findIndex(form => form.id === selectedFormId) : -1;
+  const currentFormation = currentIndex !== -1 ? show.formations[currentIndex] : undefined;
+  const activeGroupId =
+    currentFormation?.groups.some((g) => g.id === highlightedGroupId) ? highlightedGroupId : null;
 
   function selectFormation(id: FormationId | null, ms = 0) {
     setIsPlaying(false);
@@ -123,7 +130,9 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
       formations: show.formations.map(f => {
         const positions = { ...f.positions };
         delete positions[dancerId];
-        return { ...f, positions };
+        const groupOf = { ...f.groupOf };
+        delete groupOf[dancerId];
+        return { ...f, positions, groupOf };
       })
     };
     commit(newShow, selectedFormId);
@@ -147,6 +156,8 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
       positions: { ...source.positions },
       transitionSecs: DEFAULT_TRANSITION_SECS,
       holdSecs: DEFAULT_HOLD_SECS,
+      groups: source.groups,
+      groupOf: { ...source.groupOf },
     };
   
     const newFormations = [
@@ -197,6 +208,46 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
       } : f)
     };
     commit(newShow, selectedFormId);
+  }
+
+  function changeCurrentFormation(change: (f: Formation) => Partial<Formation>, extra: Partial<Show> = {}) {
+    if (!currentFormation) return;
+    const newShow = {
+      ...show,
+      ...extra,
+      formations: show.formations.map((f) => (f.id === currentFormation.id ? { ...f, ...change(f) } : f)),
+    };
+    commit(newShow, selectedFormId);
+  }
+  
+  function addGroup() {
+    const group: CascadeGroup = {
+      id: show.nextGroupId,
+      name: `Group ${(currentFormation?.groups.length ?? 0) + 1}`,
+    };
+    changeCurrentFormation((f) => ({ groups: [...f.groups, group] }), {
+      nextGroupId: show.nextGroupId + 1,
+    });
+  }
+  
+  function renameGroup(id: GroupId, name: string) {
+    changeCurrentFormation((f) => ({
+      groups: f.groups.map((g) => (g.id === id ? { ...g, name } : g)),
+    }));
+  }
+  
+  function deleteGroup(id: GroupId) {
+    changeCurrentFormation((f) => ({
+      groups: f.groups.filter((g) => g.id !== id),
+      groupOf: Object.fromEntries(
+        Object.entries(f.groupOf).filter(([, gid]) => gid !== id)
+      ),
+    }));
+  }
+  
+  function moveGroup(from: number, to: number) {
+    if (from === to) return;
+    changeCurrentFormation((f) => ({ groups: moveItem(f.groups, from, to) }));
   }
 
   function renameShow(name: string) {
@@ -457,16 +508,33 @@ function Editor({ initialShow, path, onClose, flipped, onToggleFlip, flushRef }:
       {activeTab === "formations" ? (
         <>
           <div className="editor-body">
-            <DancerPanel
-              show={show}
+            <Sidebar
               isOpen={isPanelOpen}
-              selectedDancerIds={selectedDancerIds}
-              onSelectDancers={setSelectedDancerIds}
               onToggle={() => setIsPanelOpen((open) => !open)}
-              onUpdate={updateDancer}
-              onRemove={removeDancer}
-              onAdd={addDancer}
-            />
+              tab={sidebarTab}
+              onTabChange={setSidebarTab}
+            >
+              {sidebarTab === "dancers" ? (
+                <DancerList
+                  show={show}
+                  selectedDancerIds={selectedDancerIds}
+                  onSelectDancers={setSelectedDancerIds}
+                  onUpdate={updateDancer}
+                  onRemove={removeDancer}
+                  onAdd={addDancer}
+                />
+              ) : (
+                <CascadePanel
+                  formation={currentFormation}
+                  highlightedId={activeGroupId}
+                  onHighlight={setHighlightedGroupId}
+                  onAdd={addGroup}
+                  onRename={renameGroup}
+                  onDelete={deleteGroup}
+                  onMove={moveGroup}
+                />
+              )}
+            </Sidebar>
           
             <div className="stage-area" ref={stageRef}>
               {selectedFormId !== null && stageSize.width > 0 && stageSize.height > 0 && (

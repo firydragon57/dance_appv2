@@ -31,6 +31,8 @@ export function createShow(opts: NewShowOptions): Show {
     positions,
     transitionSecs: DEFAULT_TRANSITION_SECS,
     holdSecs: DEFAULT_HOLD_SECS,
+    groups: [],
+    groupOf: {},
   };
 
   return {
@@ -44,6 +46,7 @@ export function createShow(opts: NewShowOptions): Show {
     formations: [firstFormation],
     nextDancerId: dancerCount + 1,
     nextFormationId: 2,
+    nextGroupId: 1,
   };
 }
 

@@ -7,8 +7,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 8px 8px 8px 14px;
   border-bottom: 1px solid var(--color-border);
+}
+
+.panel-header .tab-toggle {
+  margin-left: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.panel-header .tab-toggle button {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  font-size: 0.85rem;
+  white-space: nowrap;
 }
 
 .panel-title {
@@ -84,7 +99,6 @@
   width: 40px;
   height: 40px;
   padding: 0;
-  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -95,4 +109,100 @@
 
 .panel-open-button:hover:not(:disabled) {
   color: var(--color-white);
+}
+
+.group-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  position: relative;
+}
+
+.group-row:hover {
+  background: var(--color-surface);
+}
+
+.group-row.highlighted {
+  background: var(--color-surface-2);
+  border-left-color: var(--color-red);
+}
+
+.group-row.dragging {
+  opacity: 0.4;
+}
+
+.group-row.drop-before::before,
+.group-row.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-red);
+}
+
+.group-row.drop-before::before {
+  top: -2px;
+}
+
+.group-row.drop-after::after {
+  bottom: -2px;
+}
+
+.group-handle {
+  cursor: grab;
+  color: var(--color-text-muted);
+  letter-spacing: -3px;
+  touch-action: none;
+}
+
+.group-number {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  min-width: 1.4em;
+}
+
+.group-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-remove {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  opacity: 0;
+}
+
+.group-row:hover .group-remove,
+.group-row:focus-within .group-remove {
+  opacity: 1;
+}
+
+.group-remove:hover:not(:disabled) {
+  color: var(--color-red);
+}
+
+.group-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 8px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.cascade-empty {
+  padding: 4px 6px;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
 }

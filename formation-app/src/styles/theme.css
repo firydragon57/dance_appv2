@@ -27,6 +27,17 @@ html, body, #root {
   height: 100%;
 }
 
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 input,
 button {
   font: inherit;
@@ -103,10 +114,6 @@ button:focus-visible {
   background: var(--color-red-dark);
 }
 
-.editable-text {
-  cursor: text;
-}
-
 .editable-text-input,
 .editable-text-input:focus-visible {
   font: inherit;
@@ -142,4 +149,8 @@ button:focus-visible {
 
 .color-swatch:hover:not(:disabled) {
   border-color: var(--color-white);
+}
+
+.editable-text {
+  cursor: default;
 }

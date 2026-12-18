@@ -26,10 +26,13 @@ function EditableText({ value, onCommit, className }: EditableTextProps) {
 
   if (!editing) {
     return (
-      <span className={`editable-text ${className ?? ""}`} onClick={startEditing}>
+      <span
+        className={`editable-text ${className ?? ""}`}
+        onDoubleClick={startEditing}
+      >
         {value}
       </span>
-    )
+    );
   }
 
   return (

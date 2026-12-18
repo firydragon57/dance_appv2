@@ -5,6 +5,7 @@ import NumberField from "../components/NumberField";
 import ContextMenu from "../components/ContextMenu";
 import "./FormationStrip.css";
 import RenameField from "../components/RenameField";
+import { slotToIndex } from "../model/array";
 
 type FormationStripProps = {
   show: Show;
@@ -52,10 +53,6 @@ function FormationStrip({
       if (clientX > rect.left + rect.width / 2) slot = i + 1;
     });
     return slot;
-  }
-
-  function slotToIndex(from: number, slot: number): number {
-    return slot > from ? slot - 1 : slot;
   }
 
   useEffect(() => {

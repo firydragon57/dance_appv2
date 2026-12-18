@@ -5,3 +5,8 @@ export function moveItem<T>(arr: T[], from: number, to: number): T[] {
   copy.splice(to, 0, item);
   return copy;
 }
+
+// A drop slot (0 = before the first item, n = after the last) as moveItem's `to` index
+export function slotToIndex(from: number, slot: number): number {
+  return slot > from ? slot - 1 : slot;
+}

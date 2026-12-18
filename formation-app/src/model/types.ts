@@ -1,5 +1,6 @@
 export type DancerId = number;
 export type FormationId = number;
+export type GroupId = number;
 
 // Position
 export type Position = {
@@ -21,6 +22,8 @@ export type Formation = {
   positions: Record<DancerId, Position>;
   transitionSecs: number;
   holdSecs: number;
+  groups: CascadeGroup[];               // in cascade order; empty = no cascade
+  groupOf: Record<DancerId, GroupId>;   // a dancer's group in this formation 
 };
 
 // Show
@@ -35,6 +38,7 @@ export type Show = {
   formations: Formation[];
   nextDancerId: DancerId;
   nextFormationId: FormationId;
+  nextGroupId: GroupId;
 }
 
 // Open Shows
@@ -48,4 +52,10 @@ export type ShowEntry = {
   path: string;
   modifiedMs: number;
   show: Show;
+};
+
+// Cascade Group
+export type CascadeGroup = {
+  id: GroupId;
+  name: string;
 };
