@@ -10,6 +10,7 @@ import { SUBSECTIONS_PER_SECTION } from "../model/defaults";
 import StageGrid from "./StageGrid";
 import PathsLayer, { type PathSpec } from "./PathsLayer";
 import { previousFormation, samePosition } from "../model/paths";
+import { centroid, insideArea, mirrorX } from "../model/transform";
 
 type StageCanvasProps = {
   show: Show;
@@ -26,12 +27,9 @@ type StageCanvasProps = {
   isPlaying: boolean;
 }
 
-type ContextMenuState = {
-  dancerId: DancerId;
-  x: number;
-  y: number;
-  mode: "actions" | "color";
-}
+type ContextMenuState =
+  | { kind: "dancer"; dancerId: DancerId; x: number; y: number; mode: "actions" | "color" }
+  | { kind: "group"; x: number; y: number };
 
 type AnimState = {
   from: Record<DancerId, Position>;
@@ -179,7 +177,9 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
     };
   }, []);
 
-  const menuDancer = menu ? show.dancers.find((d) => d.id === menu.dancerId) : undefined;
+  const menuDancer = menu?.kind === "dancer"
+    ? show.dancers.find((d) => d.id === menu.dancerId)
+    : undefined;
   const renamingDancer = renamingId !== null ? show.dancers.find((d) => d.id === renamingId) : undefined;
   const renamingFt = renamingId !== null ? displayed[renamingId] : undefined;
   const renamingPos = renamingFt ? stageToPixels(renamingFt, view) : undefined;
@@ -223,6 +223,22 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
       minDy: area.minY - Math.min(...ys),
       maxDy: area.maxY - Math.max(...ys),
     });
+  }
+
+  function mirrorSelection(axis: "selection" | "center") {
+    const ids = selectedDancerIds.filter((id) => displayed[id] !== undefined);
+    if (ids.length < 2) return;
+  
+    const axisX = axis === "center"
+      ? show.stageWidth / 2
+      : centroid(ids.map((id) => displayed[id])).x;
+  
+    const moves: Record<DancerId, Position> = {};
+    for (const id of ids) moves[id] = mirrorX(displayed[id], axisX);
+  
+    // Block the mirror if anyone would leave the allowed area
+    if (!Object.values(moves).every((p) => insideArea(p, area))) return;
+    onMoveDancers(moves);
   }
 
   return (
@@ -269,8 +285,14 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
           if (e.evt.metaKey || e.evt.shiftKey) return;
           onSelectDancers([]);
         }}
+        onContextMenu={(e) => {
+          e.evt.preventDefault();
+          if (selectedDancerIds.length >= 2) {
+            setMenu({ kind: "group", x: e.evt.clientX, y: e.evt.clientY });
+          }
+        }}
       >
-        <Layer>
+        <Layer listening={false}>
           <Rect
             {...wingRect}
             stroke="#555"
@@ -337,8 +359,13 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
                 }}
                 onContextMenu={(e) => {
                   e.evt.preventDefault();
+                  e.cancelBubble = true;
+                  if (selectedDancerIds.length >= 2 && selectedDancerIds.includes(dancer.id)) {
+                    setMenu({ kind: "group", x: e.evt.clientX, y: e.evt.clientY });
+                    return;
+                  }
                   if (!selectedDancerIds.includes(dancer.id)) onSelectDancers([dancer.id]);
-                  setMenu({ dancerId: dancer.id, x: e.evt.clientX, y: e.evt.clientY, mode: "actions" });
+                  setMenu({ kind: "dancer", dancerId: dancer.id, x: e.evt.clientX, y: e.evt.clientY, mode: "actions" });
                 }}
                 onMouseDown={(e) => {
                   e.cancelBubble = true;
@@ -398,7 +425,7 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
           onCancel={() => setRenamingId(null)}
         />
       )}
-      {menu && menuDancer && (
+      {menu?.kind === "dancer" && menuDancer && (
         <ContextMenu x={menu.x} y={menu.y}>
           {menu.mode === "actions" ? (
             <>
@@ -437,6 +464,19 @@ function StageCanvas({ show, formationId, width, height, selectedDancerIds, onSe
               }}
             />
           )}
+        </ContextMenu>
+      )}
+      {menu?.kind === "group" && (
+        <ContextMenu x={menu.x} y={menu.y}>
+          <button onClick={() => { /* part B: enter rotate mode */ setMenu(null); }}>
+            Rotate
+          </button>
+          <button onClick={() => { mirrorSelection("selection"); setMenu(null); }}>
+            Mirror in place
+          </button>
+          <button onClick={() => { mirrorSelection("center"); setMenu(null); }}>
+            Mirror across center stage
+          </button>
         </ContextMenu>
       )}
     </div>
